@@ -69,11 +69,11 @@ public class DanhSachCongViecGUI extends JPanel {
 	// Ví dụ: "/images/icon_thongKe.png" hoặc chỉ "icon_thongKe.png" (tự hiểu là nằm trong /images/).
 	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_TIM_KIEM... nằm trong UITheme.)
 	// =====================================================================
-	private static final String ICON_TAT_CA = ""; // TODO: icon thẻ "Tất cả công việc"
-	private static final String ICON_DANG_THUC_HIEN = ""; // TODO: icon thẻ "Đang thực hiện"
-	private static final String ICON_CHO_BAT_DAU = ""; // TODO: icon thẻ "Chờ bắt đầu"
-	private static final String ICON_DA_HOAN_THANH = ""; // TODO: icon thẻ "Đã hoàn thành"
-	private static final String ICON_LOC = ""; // TODO: icon phễu ở nút "Lọc phiếu"
+	private static final String ICON_TAT_CA = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Tất cả công việc"
+	private static final String ICON_DANG_THUC_HIEN = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Đang thực hiện"
+	private static final String ICON_CHO_BAT_DAU = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Chờ bắt đầu"
+	private static final String ICON_DA_HOAN_THANH = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Đã hoàn thành"
+	private static final String ICON_LOC = "/images/icon_loc.png"; 
 
 	// ====== Các trạng thái công việc ======
 	public static final String TT_CHO_BAT_DAU = "Chờ bắt đầu";
