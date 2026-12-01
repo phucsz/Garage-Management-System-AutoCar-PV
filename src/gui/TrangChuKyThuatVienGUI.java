@@ -54,7 +54,7 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
 
     private static final String ICON_TRANG_CHU = IMG_TRANG_CHU;
     private static final String ICON_DS_CONG_VIEC = "/images/icon_dsCongViec.png";
-    private static final String ICON_CONG_VIEC_PHU_TRACH = "/images/icon_cvPhuTrach.png";
+    //private static final String ICON_CONG_VIEC_PHU_TRACH = "/images/icon_cvPhuTrach.png";
     private static final String ICON_YEU_CAU_XUAT_KHO = "/images/icon_yeuCauXuatKho.png";
     private static final String ICON_SUA_CHUA = IMG_SUA_CHUA;
     private static final String ICON_BAO_CAO = IMG_BAO_CAO;
@@ -120,10 +120,7 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         themCard(KEY_THEO_DOI_CONG_VIEC, theoDoiGUI);
         
         
-        themCard(
-                KEY_YEU_CAU_XUAT_KHO,
-                new YeuCauXuatKhoGUI()
-        );
+        
         themCard(
                 KEY_BAO_CAO,
                 new BaoCaoThongKeGUI()

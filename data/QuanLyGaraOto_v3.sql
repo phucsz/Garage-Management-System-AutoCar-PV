@@ -266,14 +266,15 @@ GO
 --20
 CREATE TABLE ChiTietYeuCauXuatKho (
     maYCXK VARCHAR(50) NOT NULL,
-    maLo VARCHAR(50) NOT NULL,
+    maPhuTung VARCHAR(50) NOT NULL,
     soLuongYeuCau INT NOT NULL CHECK (soLuongYeuCau > 0),
-    CONSTRAINT PK_ChiTietYeuCauXuatKho PRIMARY KEY (maYCXK, maLo),
+    CONSTRAINT PK_ChiTietYeuCauXuatKho PRIMARY KEY (maYCXK, maPhuTung),
     CONSTRAINT FK_CTYCXK_PhieuYeuCau FOREIGN KEY (maYCXK)
         REFERENCES PhieuYeuCauXuatKho(maYCXK),
-    CONSTRAINT FK_CTYCXK_LoPhuTung FOREIGN KEY (maLo)
-        REFERENCES LoPhuTung(maLo)
+    CONSTRAINT FK_CTYCXK_PhuTung FOREIGN KEY (maPhuTung)
+        REFERENCES PhuTung(maPhuTung)
 );
+
 GO
 --21
 CREATE TABLE HoaDon (
@@ -598,8 +599,8 @@ GO
 INSERT INTO PhieuYeuCauXuatKho (maYCXK, ngayYeuCau, ngayDuyet, trangThai, ghiChu, maNVYeuCau, maNVDuyet, maPSC)
 VALUES ('YCXK11102026001', '2026-10-11T09:30:00', NULL, N'Chờ duyệt', N'Yêu cầu cấp lọc gió động cơ cho phiếu sửa chữa.', 'NV2024005', NULL, 'PSC11102026001');
 GO
-INSERT INTO ChiTietYeuCauXuatKho (maYCXK, maLo, soLuongYeuCau)
-VALUES ('YCXK11102026001', 'LOPNK28092026001_001', 1);
+INSERT INTO ChiTietYeuCauXuatKho (maYCXK, maPhuTung, soLuongYeuCau)
+VALUES ('YCXK11102026001', 'DI002', 1);
 GO
 
 -- DU LIEU MAU MOI: HoaDon (cac tong tien la thuoc tinh dan xuat)

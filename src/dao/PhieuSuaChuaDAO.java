@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 
 import connectDB.ConnectDB;
+import entity.KhachHang;
 import entity.NhanVien;
 import entity.PhieuSuaChua;
 import entity.PhieuTiepNhan;
@@ -21,6 +22,91 @@ public class PhieuSuaChuaDAO {
 			con = ConnectDB.getConnection();
 		}
 		return con;
+	}
+
+	public String getMaPSCDangPhuTrach(String maNV) throws SQLException {
+		if (maNV == null || maNV.trim().isEmpty()) {
+			return null;
+		}
+		String sql = "SELECT TOP 1 maPSC FROM PhieuSuaChua "
+				+ "WHERE maNVPhuTrach = ? AND trangThai = ? ORDER BY ngayLapPhieu DESC, maPSC DESC";
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql)) {
+			stmt.setString(1, maNV.trim());
+			stmt.setNString(2, "Đang sửa chữa");
+			try (ResultSet rs = stmt.executeQuery()) {
+				return rs.next() ? rs.getString("maPSC") : null;
+			}
+		}
+	}
+
+	public PhieuSuaChua getThongTinCongViec(String maPSC, String maNV) throws SQLException {
+		String sql = "SELECT psc.maPSC, psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, "
+				+ "ptn.maPTN, ptn.ngayTiepNhan, ptn.yeuCauKhachHang, ptn.soKmDaDi, "
+				+ "ptn.trangThai AS trangThaiPTN, ptn.maNVLapPhieu, ptn.maNVKyThuatPhuTrach, "
+				+ "ptn.ngayPhanCong, ptn.bienSoXe, ptn.maKH, kh.hoTenKH, kh.sdt, xe.hangXe, xe.loaiXe "
+				+ "FROM PhieuSuaChua psc "
+				+ "INNER JOIN PhieuTiepNhan ptn ON ptn.maPTN = psc.maPTN "
+				+ "INNER JOIN KhachHang kh ON kh.maKH = ptn.maKH "
+				+ "INNER JOIN Xe xe ON xe.bienSoXe = ptn.bienSoXe "
+				+ "WHERE psc.maPSC = ? AND psc.maNVPhuTrach = ? AND psc.trangThai = ?";
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql)) {
+			stmt.setString(1, maPSC);
+			stmt.setString(2, maNV);
+			stmt.setNString(3, "Đang sửa chữa");
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (!rs.next()) {
+					return null;
+				}
+				KhachHang kh = new KhachHang(rs.getString("maKH"));
+				kh.setHoTenKH(rs.getString("hoTenKH"));
+				kh.setSdt(rs.getString("sdt"));
+				Xe xe = new Xe(rs.getString("bienSoXe"));
+				xe.setHangXe(rs.getString("hangXe"));
+				xe.setLoaiXe(rs.getString("loaiXe"));
+				java.sql.Timestamp ngayPhanCong = rs.getTimestamp("ngayPhanCong");
+				PhieuTiepNhan ptn = new PhieuTiepNhan(rs.getString("maPTN"),
+						rs.getTimestamp("ngayTiepNhan").toLocalDateTime(),
+						rs.getString("yeuCauKhachHang"), rs.getDouble("soKmDaDi"),
+						rs.getString("trangThaiPTN"),
+						new NhanVien(rs.getString("maNVLapPhieu")),
+						new NhanVien(rs.getString("maNVKyThuatPhuTrach")),
+						ngayPhanCong == null ? null : ngayPhanCong.toLocalDateTime(), xe, kh, new ArrayList<>());
+				return new PhieuSuaChua(rs.getString("maPSC"),
+						rs.getTimestamp("ngayLapPhieu").toLocalDateTime(), rs.getString("trangThaiPSC"),
+						ptn, new NhanVien(maNV), null, null);
+			}
+		}
+	}
+
+	public void kiemTraDangSua(Connection con, String maPSC, String maNV) throws SQLException {
+		if (maPSC == null || maPSC.trim().isEmpty() || maNV == null || maNV.trim().isEmpty()) {
+			throw new SQLException("Thiếu mã phiếu sửa chữa hoặc kỹ thuật viên phụ trách.");
+		}
+		String sql = "SELECT 1 FROM PhieuSuaChua WITH (UPDLOCK, HOLDLOCK) "
+				+ "WHERE maPSC = ? AND maNVPhuTrach = ? AND trangThai = ?";
+		try (PreparedStatement stmt = con.prepareStatement(sql)) {
+			stmt.setString(1, maPSC);
+			stmt.setString(2, maNV);
+			stmt.setNString(3, "Đang sửa chữa");
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (!rs.next()) {
+					throw new SQLException("Không tìm thấy phiếu đang sửa chữa được giao cho kỹ thuật viên này.");
+				}
+			}
+		}
+	}
+
+	public void hoanThanh(Connection con, String maPSC, String maNV) throws SQLException {
+		try (PreparedStatement stmt = con.prepareStatement(
+				"UPDATE PhieuSuaChua SET trangThai = ? WHERE maPSC = ? AND maNVPhuTrach = ? AND trangThai = ?")) {
+			stmt.setNString(1, "Hoàn thành");
+			stmt.setString(2, maPSC);
+			stmt.setString(3, maNV);
+			stmt.setNString(4, "Đang sửa chữa");
+			if (stmt.executeUpdate() != 1) {
+				throw new SQLException("Phiếu sửa chữa không còn ở trạng thái đang sửa chữa.");
+			}
+		}
 	}
 
 	public ArrayList<PhieuSuaChua> getPhieuSuaChuaTrongTuan(String maNV, String tuKhoa, LocalDate tuNgay,

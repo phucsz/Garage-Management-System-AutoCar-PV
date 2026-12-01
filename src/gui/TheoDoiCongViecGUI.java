@@ -52,7 +52,15 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
-import dao.TheoDoiCongViecDAO;
+import business.TheoDoiCongViecBUS;
+import entity.ChiTietDichVu;
+import entity.ChiTietPhuTung;
+import entity.DichVu;
+import entity.KhachHang;
+import entity.PhuTung;
+import entity.PhieuSuaChua;
+import entity.PhieuTiepNhan;
+import entity.Xe;
 
 /**
  * Màn hình THEO DÕI CÔNG VIỆC PHỤ TRÁCH (JPanel) - nhúng vào CardLayout của TrangChuKyThuatVienGUI.
@@ -75,7 +83,7 @@ import dao.TheoDoiCongViecDAO;
  *  - Phụ tùng sử dụng    : ChiTietPhuTung (soLuongDuKien, soLuongDaDung, soLuongCapPhat) + PhuTung
  *  - Yêu cầu xuất kho    : PhieuYeuCauXuatKho + ChiTietYeuCauXuatKho (theo lô LoPhuTung)
  *
- * Dữ liệu và thao tác cập nhật được xử lý qua TheoDoiCongViecDAO.
+ * Dữ liệu và thao tác cập nhật được xử lý qua TheoDoiCongViecBUS.
  */
 public class TheoDoiCongViecGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -172,7 +180,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	}
 
 	private final Runnable quayVeDanhSach;
-	private final TheoDoiCongViecDAO theoDoiDAO = new TheoDoiCongViecDAO();
+	private final TheoDoiCongViecBUS theoDoiBUS = new TheoDoiCongViecBUS();
 	private String maNV = "";
 	private String hoTenKTV = "";
 	private String maPhieuHienTai = null;
@@ -268,7 +276,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	}
 
 	// =====================================================================
-	// TRUY CẬP DỮ LIỆU QUA DAO
+	// TRUY CẬP DỮ LIỆU QUA BUS
 	// =====================================================================
 
 	/**
@@ -276,15 +284,22 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 * @return maPSC, hoặc null nếu không có công việc nào đang thực hiện
 	 */
 	private String layMaPhieuDangPhuTrach(String maNV) throws SQLException {
-		return theoDoiDAO.getMaPSCDangPhuTrach(maNV);
+		return theoDoiBUS.getMaPSCDangPhuTrach(maNV);
 	}
 
 	/**
 	 * Thông tin chung của công việc; null nếu không tìm thấy.
 	 */
 	private ThongTinRow layThongTinCongViec(String maPSC) throws SQLException {
-		TheoDoiCongViecDAO.ThongTinCongViec tt = theoDoiDAO.getThongTinCongViec(maPSC, maNV);
-		return tt == null ? null : new ThongTinRow(tt.maPSC, tt.tenKhach, tt.sdtKhach, tt.bienSo);
+		PhieuSuaChua psc = theoDoiBUS.getThongTinCongViec(maPSC, maNV);
+		if (psc == null || psc.getPhieuTiepNhan() == null) {
+			return null;
+		}
+		PhieuTiepNhan ptn = psc.getPhieuTiepNhan();
+		KhachHang kh = ptn.getKhachHang();
+		Xe xe = ptn.getXe();
+		return new ThongTinRow(psc.getMaPSC(), kh == null ? "" : kh.getHoTenKH(),
+				kh == null ? "" : kh.getSdt(), xe == null ? "" : xe.getBienSoXe());
 	}
 
 	/**
@@ -292,8 +307,12 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private List<DichVuRow> layChecklistCongViec(String maPSC) throws SQLException {
 		List<DichVuRow> ds = new ArrayList<>();
-		for (TheoDoiCongViecDAO.DichVuCongViec dv : theoDoiDAO.getChecklist(maPSC)) {
-			ds.add(new DichVuRow(dv.ma, dv.ten, dv.ghiChu, dv.trangThai, dv.capNhat));
+		for (ChiTietDichVu ct : theoDoiBUS.getChecklist(maPSC)) {
+			DichVu dv = ct.getDichVu();
+			if (dv != null) {
+				ds.add(new DichVuRow(dv.getMaDichVu(), dv.getTenDichVu(), ct.getGhiChu(),
+						ct.getTrangThai(), ct.getThoiGianCapNhat()));
+			}
 		}
 		return ds;
 	}
@@ -303,8 +322,12 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private List<PhuTungRow> layPhuTungSuDung(String maPSC) throws SQLException {
 		List<PhuTungRow> ds = new ArrayList<>();
-		for (TheoDoiCongViecDAO.PhuTungCongViec pt : theoDoiDAO.getPhuTungSuDung(maPSC)) {
-			ds.add(new PhuTungRow(pt.ma, pt.ten, pt.donViTinh, pt.duKien, pt.daDung, pt.capPhat));
+		for (ChiTietPhuTung ct : theoDoiBUS.getPhuTungSuDung(maPSC)) {
+			PhuTung pt = ct.getPhuTung();
+			if (pt != null) {
+				ds.add(new PhuTungRow(pt.getMaPhuTung(), pt.getTenPhuTung(), pt.getDonViTinh(),
+						ct.getSoLuong(), ct.getSoLuongDaDung(), ct.getSoLuongCapPhat()));
+			}
 		}
 		return ds;
 	}
@@ -314,14 +337,14 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private List<PhuTungChon> layDanhSachPhuTung() throws SQLException {
 		List<PhuTungChon> ds = new ArrayList<>();
-		for (TheoDoiCongViecDAO.PhuTungChon pt : theoDoiDAO.getDanhSachPhuTung()) {
-			ds.add(new PhuTungChon(pt.ma, pt.ten, pt.donViTinh));
+		for (PhuTung pt : theoDoiBUS.getDanhSachPhuTung()) {
+			ds.add(new PhuTungChon(pt.getMaPhuTung(), pt.getTenPhuTung(), pt.getDonViTinh()));
 		}
 		return ds;
 	}
 
 	/**
-	 * Lưu tiến độ. NÊN chạy trong MỘT transaction:
+	 * Lưu tiến độ; BUS thực hiện cập nhật trong cùng một transaction:
 	 *  - UPDATE ChiTietDichVu SET trangThai, ghiChu, thoiGianCapNhat cho từng dịch vụ trong checklist
 	 *  - UPDATE ChiTietPhuTung SET soLuongDaDung (ràng buộc CSDL: soLuongDaDung <= soLuongCapPhat)
 	 *  - INSERT ChiTietPhuTung cho các phụ tùng phát sinh mới thêm (chưa có trong phiếu): soLuongDuKien lấy từ
@@ -331,8 +354,8 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private boolean luuTienDo(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
 			throws SQLException {
-		return theoDoiDAO.luuTienDo(maPSC, maNV, doiChecklistCapNhat(checklist),
-				doiPhuTungCapNhat(phuTung));
+		return theoDoiBUS.luuTienDo(maPSC, maNV, doiChecklistCapNhat(maPSC, checklist),
+				doiPhuTungCapNhat(maPSC, phuTung));
 	}
 
 	/**
@@ -341,13 +364,12 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private boolean hoanThanhCongViec(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
 			throws SQLException {
-		return theoDoiDAO.hoanThanhCongViec(maPSC, maNV, doiChecklistCapNhat(checklist),
-				doiPhuTungCapNhat(phuTung));
+		return theoDoiBUS.hoanThanhCongViec(maPSC, maNV, doiChecklistCapNhat(maPSC, checklist),
+				doiPhuTungCapNhat(maPSC, phuTung));
 	}
 
 	/**
-	 * Lập yêu cầu xuất kho cho các phụ tùng còn chờ cấp (soLuongCapPhat < soLuongDuKien). NÊN chạy trong MỘT
-	 * transaction:
+	 * Lập yêu cầu xuất kho cho các phụ tùng còn chờ cấp (soLuongCapPhat < soLuongDuKien) trong cùng transaction:
 	 *  1) INSERT PhieuYeuCauXuatKho (trangThai = N'Chờ duyệt', maNVYeuCau = maNVYeuCau, maPSC = maPSC)
 	 *  2) INSERT ChiTietYeuCauXuatKho (maYCXK, maLo, soLuongYeuCau): với mỗi phụ tùng cần (duKien - capPhat),
 	 *     chọn các lô LoPhuTung còn tồn (soLuongTon > 0), ưu tiên hạn sử dụng gần nhất, có thể gộp nhiều lô.
@@ -355,24 +377,27 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	private boolean lapYeuCauXuatKho(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
 			throws SQLException {
-		return theoDoiDAO.lapYeuCauXuatKho(maPSC, maNV, doiChecklistCapNhat(checklist),
-				doiPhuTungCapNhat(phuTung));
+		return theoDoiBUS.lapYeuCauXuatKho(maPSC, maNV, doiChecklistCapNhat(maPSC, checklist),
+				doiPhuTungCapNhat(maPSC, phuTung));
 	}
 
-	private static List<TheoDoiCongViecDAO.DichVuCapNhat> doiChecklistCapNhat(List<DichVuRow> checklist) {
-		List<TheoDoiCongViecDAO.DichVuCapNhat> ds = new ArrayList<>();
+	private static List<ChiTietDichVu> doiChecklistCapNhat(String maPSC, List<DichVuRow> checklist) {
+		List<ChiTietDichVu> ds = new ArrayList<>();
+		PhieuSuaChua psc = new PhieuSuaChua(maPSC);
 		for (DichVuRow dv : checklist) {
 			String trangThai = dv.hoanThanh ? TT_DV_XONG
 					: TT_DV_DANG.equals(dv.trangThai) ? TT_DV_DANG : TT_DV_CHUA;
-			ds.add(new TheoDoiCongViecDAO.DichVuCapNhat(dv.ma, dv.ghiChu, trangThai, dv.capNhat));
+			ds.add(new ChiTietDichVu(psc, new DichVu(dv.ma), 1, 0, 0, dv.ghiChu, dv.capNhat, trangThai));
 		}
 		return ds;
 	}
 
-	private static List<TheoDoiCongViecDAO.PhuTungCapNhat> doiPhuTungCapNhat(List<PhuTungRow> phuTung) {
-		List<TheoDoiCongViecDAO.PhuTungCapNhat> ds = new ArrayList<>();
+	private static List<ChiTietPhuTung> doiPhuTungCapNhat(String maPSC, List<PhuTungRow> phuTung) {
+		List<ChiTietPhuTung> ds = new ArrayList<>();
+		PhieuSuaChua psc = new PhieuSuaChua(maPSC);
 		for (PhuTungRow pt : phuTung) {
-			ds.add(new TheoDoiCongViecDAO.PhuTungCapNhat(pt.ma, pt.duKien, pt.daDung, pt.capPhat));
+			ds.add(new ChiTietPhuTung(psc, new PhuTung(pt.ma), pt.duKien, 0, 0,
+					pt.daDung, pt.capPhat));
 		}
 		return ds;
 	}

@@ -12,7 +12,7 @@ public class PhieuYeuCauXuatKho {
 	private NhanVien nhanVienYeuCau;
 	private NhanVien nhanVienDuyet;
 	private PhieuSuaChua phieuSuaChua;
-	private ArrayList<ChiTietYeuCau> chiTietYeuCau;
+	private ArrayList<ChiTietYeuCauXuatKho> chiTietYeuCau;
 	
 	public PhieuYeuCauXuatKho() {
 	}
@@ -23,7 +23,7 @@ public class PhieuYeuCauXuatKho {
 	
 	public PhieuYeuCauXuatKho(String maYCXK, LocalDateTime ngayYeuCau, LocalDateTime ngayDuyet, String trangThai,
 			String ghiChu, NhanVien nhanVienYeuCau, NhanVien nhanVienDuyet, PhieuSuaChua phieuSuaChua,
-			ArrayList<ChiTietYeuCau> chiTietYeuCau) {
+			ArrayList<ChiTietYeuCauXuatKho> chiTietYeuCau) {
 		this.maYCXK = maYCXK;
 		this.ngayYeuCau = ngayYeuCau;
 		this.ngayDuyet = ngayDuyet;
@@ -99,11 +99,11 @@ public class PhieuYeuCauXuatKho {
 		this.phieuSuaChua = phieuSuaChua;
 	}
 
-	public ArrayList<ChiTietYeuCau> getChiTietYeuCau() {
+	public ArrayList<ChiTietYeuCauXuatKho> getChiTietYeuCau() {
 		return chiTietYeuCau;
 	}
 
-	public void setChiTietYeuCau(ArrayList<ChiTietYeuCau> chiTietYeuCau) {
+	public void setChiTietYeuCau(ArrayList<ChiTietYeuCauXuatKho> chiTietYeuCau) {
 		this.chiTietYeuCau = chiTietYeuCau;
 	}	
 }

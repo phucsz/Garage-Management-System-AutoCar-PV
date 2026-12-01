@@ -1,22 +1,22 @@
 package entity;
 
-public class ChiTietYeuCau {
+public class ChiTietYeuCauXuatKho {
 	private PhieuYeuCauXuatKho phieuYeuCauXuatKho;
-	private LoPhuTung loPhuTung;
+	private PhuTung phuTung;
 	private int soLuongYeuCau;
 	
-	public ChiTietYeuCau() {
+	public ChiTietYeuCauXuatKho() {
 	
 	}
 	
-	public ChiTietYeuCau(PhieuYeuCauXuatKho phieuYeuCauXuatKho, LoPhuTung loPhuTung) {
+	public ChiTietYeuCauXuatKho(PhieuYeuCauXuatKho phieuYeuCauXuatKho, PhuTung PhuTung) {
 		this.phieuYeuCauXuatKho = phieuYeuCauXuatKho;
-		this.loPhuTung = loPhuTung;
+		this.phuTung = PhuTung;
 	}
 
-	public ChiTietYeuCau(PhieuYeuCauXuatKho phieuYeuCauXuatKho, LoPhuTung loPhuTung, int soLuongYeuCau) {
+	public ChiTietYeuCauXuatKho(PhieuYeuCauXuatKho phieuYeuCauXuatKho, PhuTung PhuTung, int soLuongYeuCau) {
 		this.phieuYeuCauXuatKho = phieuYeuCauXuatKho;
-		this.loPhuTung = loPhuTung;
+		this.phuTung = PhuTung;
 		this.soLuongYeuCau = soLuongYeuCau;
 	}
 
@@ -28,12 +28,12 @@ public class ChiTietYeuCau {
 		this.phieuYeuCauXuatKho = phieuYeuCauXuatKho;
 	}
 
-	public LoPhuTung getLoPhuTung() {
-		return loPhuTung;
+	public PhuTung getLoPhuTung() {
+		return phuTung;
 	}
 
-	public void setLoPhuTung(LoPhuTung loPhuTung) {
-		this.loPhuTung = loPhuTung;
+	public void setLoPhuTung(PhuTung phuTung) {
+		this.phuTung = phuTung;
 	}
 
 	public int getSoLuongYeuCau() {
