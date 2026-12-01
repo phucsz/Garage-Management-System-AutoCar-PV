@@ -23,6 +23,7 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -51,6 +52,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
+import dao.TheoDoiCongViecDAO;
+
 /**
  * Màn hình THEO DÕI CÔNG VIỆC PHỤ TRÁCH (JPanel) - nhúng vào CardLayout của TrangChuKyThuatVienGUI.
  * Mở từ nút "Theo dõi công việc" trên thẻ công việc màu xanh (đang thực hiện) của DanhSachCongViecGUI.
@@ -72,7 +75,7 @@ import javax.swing.table.TableCellRenderer;
  *  - Phụ tùng sử dụng    : ChiTietPhuTung (soLuongDuKien, soLuongDaDung, soLuongCapPhat) + PhuTung
  *  - Yêu cầu xuất kho    : PhieuYeuCauXuatKho + ChiTietYeuCauXuatKho (theo lô LoPhuTung)
  *
- * KHÔNG có dữ liệu mẫu. Các hàm "TODO" (DAO): xem khối "KẾT NỐI CƠ SỞ DỮ LIỆU" bên dưới.
+ * Dữ liệu và thao tác cập nhật được xử lý qua TheoDoiCongViecDAO.
  */
 public class TheoDoiCongViecGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -106,7 +109,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	private static final Color XANH_LA_DAM = new Color(26, 130, 44);
 	private static final Color CAM = new Color(255, 152, 0);
 
-	/** Thông tin chung của công việc (chỉ đọc). TODO: có thể thay bằng entity (sau khi có CSDL mới). */
+	/** Thông tin chung của công việc (chỉ đọc). */
 	private static class ThongTinRow {
 		final String maPhieu, tenKhach, sdtKhach, bienSo;
 
@@ -169,6 +172,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	}
 
 	private final Runnable quayVeDanhSach;
+	private final TheoDoiCongViecDAO theoDoiDAO = new TheoDoiCongViecDAO();
 	private String maNV = "";
 	private String hoTenKTV = "";
 	private String maPhieuHienTai = null;
@@ -252,63 +256,67 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 */
 	public void refresh() {
 		if (maPhieuHienTai == null || maPhieuHienTai.isEmpty()) {
-			maPhieuHienTai = layMaPhieuDangPhuTrach(maNV);
+			try {
+				maPhieuHienTai = layMaPhieuDangPhuTrach(maNV);
+			} catch (SQLException e) {
+				xoaDuLieuHienTai();
+				baoLoiCSDL("Không thể tìm phiếu sửa chữa đang phụ trách", e);
+				return;
+			}
 		}
 		taiDuLieu();
 	}
 
 	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA CÁC HÀM TRONG KHỐI NÀY
+	// TRUY CẬP DỮ LIỆU QUA DAO
 	// =====================================================================
 
 	/**
 	 * Mã phiếu sửa chữa (maPSC) đang thực hiện mà kỹ thuật viên phụ trách - dùng khi mở màn hình trực tiếp từ menu.
-	 * Gợi ý: PhieuSuaChua WHERE maNVPhuTrach = maNV AND trangThai = N'Đang sửa chữa' ORDER BY ngayLapPhieu DESC.
 	 * @return maPSC, hoặc null nếu không có công việc nào đang thực hiện
 	 */
-	private String layMaPhieuDangPhuTrach(String maNV) {
-		// TODO: return phieuSuaChuaDAO.layMaPSCDangSuaChua(maNV);
-		return null;
+	private String layMaPhieuDangPhuTrach(String maNV) throws SQLException {
+		return theoDoiDAO.getMaPSCDangPhuTrach(maNV);
 	}
 
 	/**
 	 * Thông tin chung của công việc; null nếu không tìm thấy.
-	 * Gợi ý: PhieuSuaChua(maPSC) JOIN PhieuTiepNhan (maPTN) -> bienSoXe, maKH; JOIN KhachHang -> hoTenKH, sdt.
-	 * TODO: return new ThongTinRow(maPSC, hoTenKH, sdt, bienSoXe);
 	 */
-	private ThongTinRow layThongTinCongViec(String maPSC) {
-		return null;
+	private ThongTinRow layThongTinCongViec(String maPSC) throws SQLException {
+		TheoDoiCongViecDAO.ThongTinCongViec tt = theoDoiDAO.getThongTinCongViec(maPSC, maNV);
+		return tt == null ? null : new ThongTinRow(tt.maPSC, tt.tenKhach, tt.sdtKhach, tt.bienSo);
 	}
 
 	/**
 	 * Danh sách dịch vụ (checklist) của công việc.
-	 * Gợi ý: ChiTietDichVu WHERE maPSC = ? JOIN DichVu -> tenDichVu.
-	 * TODO: ds.add(new DichVuRow(maDichVu, tenDichVu, ghiChu, trangThai, thoiGianCapNhat));
 	 */
-	private List<DichVuRow> layChecklistCongViec(String maPSC) {
+	private List<DichVuRow> layChecklistCongViec(String maPSC) throws SQLException {
 		List<DichVuRow> ds = new ArrayList<>();
-		// TODO: ds.add(new DichVuRow(...));
+		for (TheoDoiCongViecDAO.DichVuCongViec dv : theoDoiDAO.getChecklist(maPSC)) {
+			ds.add(new DichVuRow(dv.ma, dv.ten, dv.ghiChu, dv.trangThai, dv.capNhat));
+		}
 		return ds;
 	}
 
 	/**
 	 * Danh sách phụ tùng sử dụng của công việc.
-	 * Gợi ý: ChiTietPhuTung WHERE maPSC = ? JOIN PhuTung -> tenPhuTung, donViTinh.
-	 * TODO: ds.add(new PhuTungRow(maPhuTung, tenPhuTung, donViTinh, soLuongDuKien, soLuongDaDung, soLuongCapPhat));
 	 */
-	private List<PhuTungRow> layPhuTungSuDung(String maPSC) {
+	private List<PhuTungRow> layPhuTungSuDung(String maPSC) throws SQLException {
 		List<PhuTungRow> ds = new ArrayList<>();
-		// TODO: ds.add(new PhuTungRow(...));
+		for (TheoDoiCongViecDAO.PhuTungCongViec pt : theoDoiDAO.getPhuTungSuDung(maPSC)) {
+			ds.add(new PhuTungRow(pt.ma, pt.ten, pt.donViTinh, pt.duKien, pt.daDung, pt.capPhat));
+		}
 		return ds;
 	}
 
 	/**
 	 * Danh sách phụ tùng để chọn khi thêm phụ tùng phát sinh.
-	 * TODO: SELECT maPhuTung, tenPhuTung, donViTinh FROM PhuTung rồi ds.add(new PhuTungChon(...)).
 	 */
-	private List<PhuTungChon> layDanhSachPhuTung() {
+	private List<PhuTungChon> layDanhSachPhuTung() throws SQLException {
 		List<PhuTungChon> ds = new ArrayList<>();
-		// TODO: ds.add(new PhuTungChon(...));
+		for (TheoDoiCongViecDAO.PhuTungChon pt : theoDoiDAO.getDanhSachPhuTung()) {
+			ds.add(new PhuTungChon(pt.ma, pt.ten, pt.donViTinh));
+		}
 		return ds;
 	}
 
@@ -321,18 +329,20 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 *    thueSuatVAT = PhuTung.thueSuatVAT
 	 * @return true nếu lưu thành công
 	 */
-	private boolean luuTienDo(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung) {
-		// TODO: return phieuSuaChuaDAO.luuTienDo(...);
-		return false;
+	private boolean luuTienDo(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
+			throws SQLException {
+		return theoDoiDAO.luuTienDo(maPSC, maNV, doiChecklistCapNhat(checklist),
+				doiPhuTungCapNhat(phuTung));
 	}
 
 	/**
 	 * Đánh dấu công việc hoàn thành: UPDATE PhieuSuaChua SET trangThai = N'Hoàn thành' WHERE maPSC = ?
 	 * @return true nếu thành công
 	 */
-	private boolean hoanThanhCongViec(String maPSC) {
-		// TODO: return phieuSuaChuaDAO.hoanThanh(maPSC);
-		return false;
+	private boolean hoanThanhCongViec(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
+			throws SQLException {
+		return theoDoiDAO.hoanThanhCongViec(maPSC, maNV, doiChecklistCapNhat(checklist),
+				doiPhuTungCapNhat(phuTung));
 	}
 
 	/**
@@ -343,9 +353,28 @@ public class TheoDoiCongViecGUI extends JPanel {
 	 *     chọn các lô LoPhuTung còn tồn (soLuongTon > 0), ưu tiên hạn sử dụng gần nhất, có thể gộp nhiều lô.
 	 * @return true nếu lập thành công (false nếu tồn kho không đủ)
 	 */
-	private boolean lapYeuCauXuatKho(String maPSC, String maNVYeuCau, List<PhuTungRow> cacPhuTungCho) {
-		// TODO: return phieuYeuCauXuatKhoDAO.lap(...);
-		return false;
+	private boolean lapYeuCauXuatKho(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung)
+			throws SQLException {
+		return theoDoiDAO.lapYeuCauXuatKho(maPSC, maNV, doiChecklistCapNhat(checklist),
+				doiPhuTungCapNhat(phuTung));
+	}
+
+	private static List<TheoDoiCongViecDAO.DichVuCapNhat> doiChecklistCapNhat(List<DichVuRow> checklist) {
+		List<TheoDoiCongViecDAO.DichVuCapNhat> ds = new ArrayList<>();
+		for (DichVuRow dv : checklist) {
+			String trangThai = dv.hoanThanh ? TT_DV_XONG
+					: TT_DV_DANG.equals(dv.trangThai) ? TT_DV_DANG : TT_DV_CHUA;
+			ds.add(new TheoDoiCongViecDAO.DichVuCapNhat(dv.ma, dv.ghiChu, trangThai, dv.capNhat));
+		}
+		return ds;
+	}
+
+	private static List<TheoDoiCongViecDAO.PhuTungCapNhat> doiPhuTungCapNhat(List<PhuTungRow> phuTung) {
+		List<TheoDoiCongViecDAO.PhuTungCapNhat> ds = new ArrayList<>();
+		for (PhuTungRow pt : phuTung) {
+			ds.add(new TheoDoiCongViecDAO.PhuTungCapNhat(pt.ma, pt.duKien, pt.daDung, pt.capPhat));
+		}
+		return ds;
 	}
 
 	// =====================================================================
@@ -578,33 +607,49 @@ public class TheoDoiCongViecGUI extends JPanel {
 	// TẢI & HIỂN THỊ DỮ LIỆU
 	// =====================================================================
 	private void taiDuLieu() {
+		try {
+			ThongTinRow tt = maPhieuHienTai == null ? null : layThongTinCongViec(maPhieuHienTai);
+			List<DichVuRow> checklist = tt == null ? new ArrayList<>() : layChecklistCongViec(maPhieuHienTai);
+			List<PhuTungRow> phuTung = tt == null ? new ArrayList<>() : layPhuTungSuDung(maPhieuHienTai);
+
+			dsDichVu.clear();
+			dsDichVu.addAll(checklist);
+			dsPhuTung.clear();
+			dsPhuTung.addAll(phuTung);
+			txtPhieu.setText(tt == null ? "" : tt.maPhieu);
+			txtKhachHang.setText(tt == null ? "" : tt.tenKhach + " / " + tt.sdtKhach);
+			txtBienSo.setText(tt == null ? "" : tt.bienSo);
+
+			String thongBaoKhongCoViec = maPhieuHienTai == null || maPhieuHienTai.isEmpty()
+					? "Chưa chọn công việc. Hãy chọn \"Theo dõi công việc\" ở màn hình Danh sách công việc."
+					: "Không tìm thấy phiếu " + maPhieuHienTai
+							+ " hoặc phiếu không còn được giao cho kỹ thuật viên này.";
+			tblChecklist.setThongBaoTrong(tt == null ? thongBaoKhongCoViec
+					: "Công việc này chưa có dịch vụ nào trong checklist.");
+			tblPhuTung.setThongBaoTrong(tt == null ? thongBaoKhongCoViec
+					: "Công việc này chưa có phụ tùng nào.");
+			hienThiTatCa();
+		} catch (SQLException e) {
+			xoaDuLieuHienTai();
+			baoLoiCSDL("Không thể tải dữ liệu phiếu sửa chữa " + maPhieuHienTai, e);
+		}
+	}
+
+	private void xoaDuLieuHienTai() {
 		dsDichVu.clear();
 		dsPhuTung.clear();
-
-		ThongTinRow tt = (maPhieuHienTai == null) ? null : layThongTinCongViec(maPhieuHienTai);
-		if (tt != null) {
-			txtPhieu.setText(tt.maPhieu);
-			txtKhachHang.setText(tt.tenKhach + " / " + tt.sdtKhach);
-			txtBienSo.setText(tt.bienSo);
-
-			List<DichVuRow> cl = layChecklistCongViec(maPhieuHienTai);
-			if (cl != null) {
-				dsDichVu.addAll(cl);
-			}
-			List<PhuTungRow> pt = layPhuTungSuDung(maPhieuHienTai);
-			if (pt != null) {
-				dsPhuTung.addAll(pt);
-			}
-		} else {
-			txtPhieu.setText("");
-			txtKhachHang.setText("");
-			txtBienSo.setText("");
-		}
-
-		String khongCoViec = "Chưa chọn công việc. Hãy chọn \"Theo dõi công việc\" ở màn hình Danh sách công việc.";
-		tblChecklist.setThongBaoTrong(tt == null ? khongCoViec : "Công việc này chưa có dịch vụ nào trong checklist.");
-		tblPhuTung.setThongBaoTrong(tt == null ? khongCoViec : "Công việc này chưa có phụ tùng nào.");
+		txtPhieu.setText("");
+		txtKhachHang.setText("");
+		txtBienSo.setText("");
+		tblChecklist.setThongBaoTrong("Không thể tải dữ liệu checklist.");
+		tblPhuTung.setThongBaoTrong("Không thể tải dữ liệu phụ tùng.");
 		hienThiTatCa();
+	}
+
+	private void baoLoiCSDL(String thaoTac, SQLException e) {
+		JOptionPane.showMessageDialog(this, thaoTac + ": " + e.getMessage(), "Lỗi CSDL",
+				JOptionPane.ERROR_MESSAGE);
+		e.printStackTrace();
 	}
 
 	private void hienThiTatCa() {
@@ -709,7 +754,13 @@ public class TheoDoiCongViecGUI extends JPanel {
 		if (!coCongViec()) {
 			return;
 		}
-		List<PhuTungChon> ds = layDanhSachPhuTung();
+		List<PhuTungChon> ds;
+		try {
+			ds = layDanhSachPhuTung();
+		} catch (SQLException e) {
+			baoLoiCSDL("Không thể tải danh sách phụ tùng", e);
+			return;
+		}
 		List<PhuTungChon> conLai = new ArrayList<>();
 		if (ds != null) {
 			for (PhuTungChon c : ds) {
@@ -778,12 +829,18 @@ public class TheoDoiCongViecGUI extends JPanel {
 		if (c != JOptionPane.YES_OPTION) {
 			return;
 		}
-		if (lapYeuCauXuatKho(maPhieuHienTai, maNV, cho)) {
-			JOptionPane.showMessageDialog(this, "Đã lập yêu cầu xuất kho.", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-			taiDuLieu();
-		} else {
-			JOptionPane.showMessageDialog(this, "Lập yêu cầu xuất kho thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+		try {
+			if (lapYeuCauXuatKho(maPhieuHienTai, new ArrayList<>(dsDichVu),
+					new ArrayList<>(dsPhuTung))) {
+				JOptionPane.showMessageDialog(this, "Đã lập yêu cầu xuất kho.", "Thông báo",
+						JOptionPane.INFORMATION_MESSAGE);
+				taiDuLieu();
+			} else {
+				JOptionPane.showMessageDialog(this, "Lập yêu cầu xuất kho thất bại!", "Lỗi",
+						JOptionPane.ERROR_MESSAGE);
+			}
+		} catch (SQLException e) {
+			baoLoiCSDL("Không thể lập yêu cầu xuất kho", e);
 		}
 	}
 
@@ -794,12 +851,16 @@ public class TheoDoiCongViecGUI extends JPanel {
 		if (!coCongViec()) {
 			return;
 		}
-		if (luuTienDo(maPhieuHienTai, new ArrayList<>(dsDichVu), new ArrayList<>(dsPhuTung))) {
-			JOptionPane.showMessageDialog(this, "Đã lưu tiến độ công việc.", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-			taiDuLieu(); // nạp lại từ CSDL để khớp dữ liệu đã lưu
-		} else {
-			JOptionPane.showMessageDialog(this, "Lưu tiến độ thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+		try {
+			if (luuTienDo(maPhieuHienTai, new ArrayList<>(dsDichVu), new ArrayList<>(dsPhuTung))) {
+				JOptionPane.showMessageDialog(this, "Đã lưu tiến độ công việc.", "Thông báo",
+						JOptionPane.INFORMATION_MESSAGE);
+				taiDuLieu();
+			} else {
+				JOptionPane.showMessageDialog(this, "Lưu tiến độ thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+			}
+		} catch (SQLException e) {
+			baoLoiCSDL("Không thể lưu tiến độ công việc", e);
 		}
 	}
 
@@ -823,17 +884,21 @@ public class TheoDoiCongViecGUI extends JPanel {
 		if (c != JOptionPane.YES_OPTION) {
 			return;
 		}
-		// Lưu tiến độ trước rồi mới đánh dấu hoàn thành
-		if (luuTienDo(maPhieuHienTai, new ArrayList<>(dsDichVu), new ArrayList<>(dsPhuTung))
-				&& hoanThanhCongViec(maPhieuHienTai)) {
-			JOptionPane.showMessageDialog(this, "Đã hoàn thành công việc " + maPhieuHienTai + ".", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-			maPhieuHienTai = null; // lần mở sau sẽ lấy công việc đang phụ trách khác (nếu có)
-			if (quayVeDanhSach != null) {
-				quayVeDanhSach.run();
+		try {
+			if (hoanThanhCongViec(maPhieuHienTai, new ArrayList<>(dsDichVu),
+					new ArrayList<>(dsPhuTung))) {
+				JOptionPane.showMessageDialog(this, "Đã hoàn thành công việc " + maPhieuHienTai + ".", "Thông báo",
+						JOptionPane.INFORMATION_MESSAGE);
+				maPhieuHienTai = null;
+				if (quayVeDanhSach != null) {
+					quayVeDanhSach.run();
+				}
+			} else {
+				JOptionPane.showMessageDialog(this, "Hoàn thành công việc thất bại!", "Lỗi",
+						JOptionPane.ERROR_MESSAGE);
 			}
-		} else {
-			JOptionPane.showMessageDialog(this, "Hoàn thành công việc thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+		} catch (SQLException e) {
+			baoLoiCSDL("Không thể hoàn thành công việc", e);
 		}
 	}
 

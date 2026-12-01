@@ -26,6 +26,7 @@ import entity.NhanVien;
 public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
 
     private static final long serialVersionUID = 1L;
+    private static final String KEY_THEO_DOI_CONG_VIEC = "theodoicongviec";
 
     // =========================================================
     // 1. MÀU SẮC
@@ -66,7 +67,7 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
         new MucMenu(KEY_DS_CONG_VIEC, "Danh Sách Công Việc", ICON_DS_CONG_VIEC),
         new MucMenu(KEY_SUA_CHUA, "Lập Phiếu Sửa Chữa", ICON_SUA_CHUA),
-        new MucMenu(KEY_CONG_VIEC_PHU_TRACH, "Công Việc Phụ Trách", ICON_CONG_VIEC_PHU_TRACH),
+        //new MucMenu(KEY_CONG_VIEC_PHU_TRACH, "Công Việc Phụ Trách", ICON_CONG_VIEC_PHU_TRACH),
         new MucMenu(KEY_YEU_CAU_XUAT_KHO, "Yêu Cầu Xuất Kho", ICON_YEU_CAU_XUAT_KHO),
         new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO)
     };
@@ -109,19 +110,16 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
                 () -> hienThi(KEY_TRANG_CHU),            // nút "Trang chủ kỹ thuật viên"
                 maPhieu -> {                             // nút "Theo dõi công việc"
                     theoDoiGUI.napCongViec(maPhieu);
-                    hienThi(KEY_CONG_VIEC_PHU_TRACH);
+                    hienThi(KEY_THEO_DOI_CONG_VIEC, KEY_CONG_VIEC_PHU_TRACH);
                 },
                 null);                                   // nút "Lập phiếu sửa chữa" (chưa có màn hình đích)
         danhSachGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
         theoDoiGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
 
         themCard(KEY_DS_CONG_VIEC, danhSachGUI);
-        themCard(KEY_CONG_VIEC_PHU_TRACH, theoDoiGUI);
+        themCard(KEY_THEO_DOI_CONG_VIEC, theoDoiGUI);
         
-        themCard(
-                KEY_CONG_VIEC_PHU_TRACH,
-                new CongViecPhuTrachGUI()
-        );
+        
         themCard(
                 KEY_YEU_CAU_XUAT_KHO,
                 new YeuCauXuatKhoGUI()
@@ -140,6 +138,9 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
     protected void onHienThi(String key) {
         if (KEY_DS_CONG_VIEC.equals(key)) {
             danhSachGUI.refresh();
+        }
+        if (KEY_THEO_DOI_CONG_VIEC.equals(key)) {
+            theoDoiGUI.refresh();
         }
     }
 
