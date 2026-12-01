@@ -136,6 +136,13 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         khoiDongDongHo();
     }
 
+    @Override
+    protected void onHienThi(String key) {
+        if (KEY_DS_CONG_VIEC.equals(key)) {
+            danhSachGUI.refresh();
+        }
+    }
+
     // =========================================================
     // 7. TRANG CHỦ
     // =========================================================

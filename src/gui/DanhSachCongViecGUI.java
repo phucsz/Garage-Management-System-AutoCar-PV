@@ -20,8 +20,10 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
@@ -45,6 +47,10 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.border.MatteBorder;
 
+import business.DanhSachCongViecBUS;
+import entity.PhieuSuaChua;
+import entity.PhieuTiepNhan;
+
 /**
  * Màn hình DANH SÁCH CÔNG VIỆC của kỹ thuật viên (JPanel) - nhúng vào CardLayout của TrangChuKyThuatVienGUI.
  *
@@ -53,13 +59,19 @@ import javax.swing.border.MatteBorder;
  *  2. Bốn thẻ thống kê: Tất cả công việc, Đang thực hiện, Chờ bắt đầu, Đã hoàn thành
  *  3. Thẻ "Công việc được phân công": lịch theo tuần (Thứ hai -> Chủ nhật), mỗi công việc là một thẻ màu theo trạng thái
  *
+ * NGUỒN DỮ LIỆU: danh sách công việc chứa HAI loại entity (theo CSDL QuanLyGaraOto_v3):
+ *  - PhieuSuaChua  trạng thái "Hoàn thành"              -> thẻ xanh lá  "Đã hoàn thành"
+ *  - PhieuSuaChua  trạng thái "Đang sửa chữa"           -> thẻ xanh dương "Đang thực hiện"
+ *  - PhieuTiepNhan trạng thái "Đã phân công" (chưa lập phiếu sửa chữa) -> thẻ vàng "Chờ bắt đầu"
+ * Mỗi entity được đổi thành một {@code CongViecRow} bằng tuPhieuSuaChua(...) / tuPhieuTiepNhan(...).
+ *
  * Nút trên mỗi thẻ công việc:
- *  - Đang thực hiện -> "Theo dõi công việc"   : gọi {@code moTheoDoi} (chuyển sang TheoDoiCongViecGUI)
- *  - Chờ bắt đầu    -> "Lập phiếu sửa chữa"   : gọi {@code moLapPhieuSuaChua} (có thể null)
+ *  - Đang thực hiện -> "Theo dõi công việc"   : gọi {@code moTheoDoi} với mã PSC (chuyển sang TheoDoiCongViecGUI)
+ *  - Chờ bắt đầu    -> "Lập phiếu sửa chữa"   : gọi {@code moLapPhieuSuaChua} với mã PTN; nếu null thì tự lập
+ *                                               phiếu sửa chữa qua lapPhieuSuaChua(...)
  *  - Đã hoàn thành  -> "Xem chi tiết"
  *
- * KHÔNG có dữ liệu mẫu và chưa gắn với CSDL cụ thể (sẽ cập nhật theo CSDL mới).
- * Hàm có "TODO": layCongViecTrongTuan.
+ * Dữ liệu lịch được tải từ PhieuSuaChua và PhieuTiepNhan qua DanhSachCongViecBUS.
  */
 public class DanhSachCongViecGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -69,10 +81,10 @@ public class DanhSachCongViecGUI extends JPanel {
 	// Ví dụ: "/images/icon_thongKe.png" hoặc chỉ "icon_thongKe.png" (tự hiểu là nằm trong /images/).
 	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_TIM_KIEM... nằm trong UITheme.)
 	// =====================================================================
-	private static final String ICON_TAT_CA = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Tất cả công việc"
-	private static final String ICON_DANG_THUC_HIEN = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Đang thực hiện"
-	private static final String ICON_CHO_BAT_DAU = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Chờ bắt đầu"
-	private static final String ICON_DA_HOAN_THANH = "/images/icon_theCongViec.png"; // TODO: icon thẻ "Đã hoàn thành"
+	private static final String ICON_TAT_CA = "/images/icon_theCongViec.png";
+	private static final String ICON_DANG_THUC_HIEN = "/images/icon_theCongViec.png";
+	private static final String ICON_CHO_BAT_DAU = "/images/icon_theCongViec.png";
+	private static final String ICON_DA_HOAN_THANH = "/images/icon_theCongViec.png";
 	private static final String ICON_LOC = "/images/icon_loc.png"; 
 
 	// ====== Các trạng thái công việc ======
@@ -81,32 +93,75 @@ public class DanhSachCongViecGUI extends JPanel {
 	public static final String TT_DA_HOAN_THANH = "Đã hoàn thành";
 	private static final String TAT_CA_TRANG_THAI = "Tất cả trạng thái";
 
+	// ====== Giá trị cột trangThai trong CSDL (QuanLyGaraOto_v3) ======
+	private static final String DB_PSC_HOAN_THANH = "Hoàn thành"; // PhieuSuaChua.trangThai
+
 	private static final String[] TEN_THU = { "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy",
 			"Chủ nhật" };
 	private static final int MIN_CAO_COT = 560;
 
 	private static final Color NEN_HEADER = new Color(244, 246, 250);
-	private static final Color NEN_COT = new Color(248, 250, 253);
+	private static final Color NEN_COT = new Color(235, 243, 255);
 	private static final Color VIEN_COT = new Color(226, 230, 236);
 
 	private static final DateTimeFormatter FMT_NGAY = DateTimeFormatter.ofPattern("dd/MM/uuuu")
 			.withResolverStyle(ResolverStyle.STRICT);
 	private static final DateTimeFormatter FMT_NGAY_THANG = DateTimeFormatter.ofPattern("dd/MM");
 
-	/** Một công việc được phân công. TODO: có thể thay bằng entity của project (sau khi có CSDL mới). */
+	/**
+	 * Một công việc hiển thị trên lịch. Danh sách công việc chứa HAI loại entity:
+	 *  - entity.PhieuSuaChua  (Đang sửa chữa / Hoàn thành)
+	 *  - entity.PhieuTiepNhan (Đã phân công, đang chờ lập phiếu sửa chữa)
+	 * Dùng tuPhieuSuaChua(...) hoặc tuPhieuTiepNhan(...) để đổi entity thành dòng hiển thị.
+	 */
 	private static class CongViecRow {
-		final String maPhieu, bienSo, hangXe, loaiXe, yeuCau, trangThai;
-		final LocalDate ngayPhanCong;
+		static final int NGUON_PHIEU_SUA_CHUA = 0;
+		static final int NGUON_PHIEU_TIEP_NHAN = 1;
 
-		CongViecRow(String maPhieu, String bienSo, String hangXe, String loaiXe, String yeuCau, String trangThai,
-				LocalDate ngayPhanCong) {
+		final int nguon; // NGUON_PHIEU_SUA_CHUA hoặc NGUON_PHIEU_TIEP_NHAN
+		final Object entity; // entity.PhieuSuaChua hoặc entity.PhieuTiepNhan gốc (có thể null)
+		final String maPhieu; // maPSC hoặc maPTN
+		final String bienSo, hangXe, loaiXe, yeuCau;
+		final String trangThai; // TT_CHO_BAT_DAU / TT_DANG_THUC_HIEN / TT_DA_HOAN_THANH
+		final LocalDate ngay; // ngày đặt thẻ trên lịch: ngayLapPhieu (PSC) hoặc ngayPhanCong (PTN)
+
+		private CongViecRow(int nguon, Object entity, String maPhieu, String trangThai, LocalDate ngay,
+				String bienSo, String hangXe, String loaiXe, String yeuCau) {
+			this.nguon = nguon;
+			this.entity = entity;
 			this.maPhieu = maPhieu;
-			this.bienSo = bienSo;
-			this.hangXe = hangXe;
-			this.loaiXe = loaiXe;
-			this.yeuCau = yeuCau;
 			this.trangThai = trangThai;
-			this.ngayPhanCong = ngayPhanCong;
+			this.ngay = ngay;
+			this.bienSo = bienSo == null ? "" : bienSo;
+			this.hangXe = hangXe == null ? "" : hangXe;
+			this.loaiXe = loaiXe == null ? "" : loaiXe;
+			this.yeuCau = yeuCau == null ? "" : yeuCau;
+		}
+
+		/**
+		 * Từ entity PhieuSuaChua. trangThaiDB: "Hoàn thành" -> thẻ xanh lá; các trạng thái còn lại
+		 * (thực tế là "Đang sửa chữa") -> thẻ xanh dương.
+		 * Ví dụ: tuPhieuSuaChua(psc, psc.getMaPSC(), psc.getTrangThai(), psc.getNgayLapPhieu(), xe.getBienSoXe(),
+		 * xe.getHangXe(), xe.getLoaiXe(), ptn.getYeuCauKhachHang())
+		 */
+		static CongViecRow tuPhieuSuaChua(Object entity, String maPSC, String trangThaiDB, LocalDateTime ngayLapPhieu,
+				String bienSoXe, String hangXe, String loaiXe, String yeuCauKhachHang) {
+			String tt = DB_PSC_HOAN_THANH.equalsIgnoreCase(trangThaiDB) ? TT_DA_HOAN_THANH : TT_DANG_THUC_HIEN;
+			return new CongViecRow(NGUON_PHIEU_SUA_CHUA, entity, maPSC, tt,
+					ngayLapPhieu == null ? null : ngayLapPhieu.toLocalDate(), bienSoXe, hangXe, loaiXe,
+					yeuCauKhachHang);
+		}
+
+		/**
+		 * Từ entity PhieuTiepNhan (trạng thái "Đã phân công", chưa có phiếu sửa chữa) -> thẻ vàng.
+		 * Ví dụ: tuPhieuTiepNhan(ptn, ptn.getMaPTN(), ptn.getNgayPhanCong(), xe.getBienSoXe(), xe.getHangXe(),
+		 * xe.getLoaiXe(), ptn.getYeuCauKhachHang())
+		 */
+		static CongViecRow tuPhieuTiepNhan(Object entity, String maPTN, LocalDateTime ngayPhanCong, String bienSoXe,
+				String hangXe, String loaiXe, String yeuCauKhachHang) {
+			return new CongViecRow(NGUON_PHIEU_TIEP_NHAN, entity, maPTN, TT_CHO_BAT_DAU,
+					ngayPhanCong == null ? null : ngayPhanCong.toLocalDate(), bienSoXe, hangXe, loaiXe,
+					yeuCauKhachHang);
 		}
 	}
 
@@ -119,8 +174,8 @@ public class DanhSachCongViecGUI extends JPanel {
 	private LocalDate ngayThamChieu = LocalDate.now();
 	private int rongDaDung = 0;
 
-	private final List<CongViecRow> dsTuan = new ArrayList<>(); // toàn bộ công việc trong tuần (từ DAO)
-	private final List<CongViecRow> dsHienThi = new ArrayList<>(); // sau khi lọc theo trạng thái
+	private final ArrayList<CongViecRow> dsTuan = new ArrayList<>(); // toàn bộ công việc trong tuần (từ DAO)
+	private final ArrayList<CongViecRow> dsHienThi = new ArrayList<>(); // sau khi lọc theo trạng thái
 
 	// ---- Tra cứu ----
 	private Input txtTuKhoa;
@@ -133,8 +188,9 @@ public class DanhSachCongViecGUI extends JPanel {
 
 	// ---- Lịch tuần ----
 	private JLabel lblKhoangTuan, lblSoCongViec;
-	private JPanel luoiTuan;
+	private JPanel luoiTuan, khungLuoi;
 
+	private DanhSachCongViecBUS dscv_bus;
 	/**
 	 * @param quayVeTrangChu    nút "Trang chủ kỹ thuật viên"
 	 * @param moTheoDoi         nút "Theo dõi công việc" - nhận mã phiếu của công việc, chuyển sang TheoDoiCongViecGUI
@@ -145,6 +201,9 @@ public class DanhSachCongViecGUI extends JPanel {
 		this.quayVeTrangChu = quayVeTrangChu;
 		this.moTheoDoi = moTheoDoi;
 		this.moLapPhieuSuaChua = moLapPhieuSuaChua;
+
+		dscv_bus = new DanhSachCongViecBUS();
+
 		setLayout(new BorderLayout());
 		setBackground(BG);
 
@@ -158,6 +217,12 @@ public class DanhSachCongViecGUI extends JPanel {
 		themDong(cacThe, taoTheTraCuu(), 0, 16);
 		themDong(cacThe, taoHangThongKe(), 1, 16);
 		themDong(cacThe, taoTheLich(), 2, 0);
+		GridBagConstraints phanCach = new GridBagConstraints();
+		phanCach.gridx = 0;
+		phanCach.gridy = 3;
+		phanCach.weighty = 1;
+		phanCach.fill = GridBagConstraints.VERTICAL;
+		cacThe.add(Box.createVerticalGlue(), phanCach);
 		trangND.add(cacThe, BorderLayout.CENTER);
 
 		JScrollPane sp = new JScrollPane(trangND, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -186,22 +251,69 @@ public class DanhSachCongViecGUI extends JPanel {
 	}
 
 	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA HÀM TRONG KHỐI NÀY
+	// TẢI DỮ LIỆU CÔNG VIỆC
 	// =====================================================================
 
 	/**
-	 * Lấy các công việc được phân công cho kỹ thuật viên trong khoảng ngày (một tuần: thứ hai -> chủ nhật).
-	 * @param maNV    mã kỹ thuật viên đang đăng nhập
-	 * @param tuKhoa  mã phiếu hoặc biển số cần tìm ("" = không lọc), nên tìm gần đúng
-	 * @param tuNgay  ngày đầu tuần (thứ hai)
-	 * @param denNgay ngày cuối tuần (chủ nhật)
-	 * TODO: gọi DAO rồi đổi mỗi dòng thành new CongViecRow(maPhieu, bienSo, hangXe, loaiXe, yeuCau, trangThai,
-	 * ngayPhanCong). trangThai phải là một trong TT_CHO_BAT_DAU, TT_DANG_THUC_HIEN, TT_DA_HOAN_THANH.
-	 * Việc lọc theo trạng thái được xử lý ở giao diện.
+	 * Lấy các PhieuSuaChua do kỹ thuật viên phụ trách trong khoảng ngày (một tuần: thứ hai -> chủ nhật).
+	 * Điều kiện gợi ý:
+	 *   PhieuSuaChua.maNVPhuTrach = maNV
+	 *   AND PhieuSuaChua.trangThai IN (N'Đang sửa chữa', N'Hoàn thành')
+	 *   AND ngayLapPhieu nằm trong [tuNgay, denNgay] (tính hết ngày denNgay)
+	 *   AND (tuKhoa rỗng OR maPSC LIKE %tuKhoa% OR bienSoXe LIKE %tuKhoa%)
+	 * JOIN PhieuTiepNhan (qua maPTN) rồi Xe (qua bienSoXe) để lấy bienSoXe, hangXe, loaiXe, yeuCauKhachHang.
 	 */
-	private List<CongViecRow> layCongViecTrongTuan(String maNV, String tuKhoa, LocalDate tuNgay, LocalDate denNgay) {
-		List<CongViecRow> ds = new ArrayList<>();
-		// TODO: ds.add(new CongViecRow(...));
+	private ArrayList<CongViecRow> layPhieuSuaChuaTrongTuan(String maNV, String tuKhoa, LocalDate tuNgay,
+			LocalDate denNgay) throws SQLException {
+		ArrayList<CongViecRow> ds = new ArrayList<>();
+		for (PhieuSuaChua psc : dscv_bus.getPSCTrongTuan(maNV, tuKhoa, tuNgay, denNgay)) {
+			PhieuTiepNhan ptn = psc.getPhieuTiepNhan();
+			ds.add(CongViecRow.tuPhieuSuaChua(psc, psc.getMaPSC(), psc.getTrangThai(), psc.getNgayLapPhieu(),
+					ptn.getXe().getBienSoXe(), ptn.getXe().getHangXe(), ptn.getXe().getLoaiXe(),
+					ptn.getYeuCauKhachHang()));
+		}
+		return ds;
+	}
+
+	/**
+	 * Lấy các PhieuTiepNhan đang chờ kỹ thuật viên lập phiếu sửa chữa trong khoảng ngày.
+	 * Điều kiện gợi ý:
+	 *   PhieuTiepNhan.maNVKyThuatPhuTrach = maNV
+	 *   AND PhieuTiepNhan.trangThai = N'Đã phân công'   (chưa có PhieuSuaChua nào cho phiếu này)
+	 *   AND ngayPhanCong nằm trong [tuNgay, denNgay] (tính hết ngày denNgay)
+	 *   AND (tuKhoa rỗng OR maPTN LIKE %tuKhoa% OR bienSoXe LIKE %tuKhoa%)
+	 * JOIN Xe (qua bienSoXe) để lấy hangXe, loaiXe.
+	 */
+	private ArrayList<CongViecRow> layPhieuTiepNhanChoLapPhieu(String maNV, String tuKhoa, LocalDate tuNgay,
+			LocalDate denNgay) throws SQLException {
+		ArrayList<CongViecRow> ds = new ArrayList<>();
+		for (PhieuTiepNhan ptn : dscv_bus.getPTNChoLapPhieuTrongTuan(maNV, tuKhoa, tuNgay, denNgay)) {
+			ds.add(CongViecRow.tuPhieuTiepNhan(ptn, ptn.getMaPTN(), ptn.getNgayPhanCong(),
+					ptn.getXe().getBienSoXe(), ptn.getXe().getHangXe(), ptn.getXe().getLoaiXe(),
+					ptn.getYeuCauKhachHang()));
+		}
+		return ds;
+	}
+
+	/**
+	 * Lập phiếu sửa chữa cho một PhieuTiepNhan đã phân công cho kỹ thuật viên. NÊN chạy trong MỘT transaction:
+	 *  1) INSERT PhieuSuaChua (trangThai = N'Đang sửa chữa', maPTN, maNVPhuTrach = maNV, mã dạng PSC + ddMMyyyy + stt)
+	 *  2) UPDATE PhieuTiepNhan SET trangThai = N'Đã lập phiếu sửa chữa' WHERE maPTN = ?
+	 * @return mã phiếu sửa chữa mới, hoặc null nếu thất bại
+	 */
+	private String lapPhieuSuaChua(String maPTN, String maNV) {
+		// TODO: return phieuSuaChuaDAO.lapTuPhieuTiepNhan(maPTN, maNV);
+		return null;
+	}
+
+	/** Gộp hai nguồn dữ liệu (PhieuSuaChua + PhieuTiepNhan) thành danh sách công việc của tuần. */
+	private ArrayList<CongViecRow> layCongViecTrongTuan(String maNV, String tuKhoa, LocalDate tuNgay,
+			LocalDate denNgay) throws SQLException {
+		ArrayList<CongViecRow> ds = new ArrayList<>();
+		ArrayList<CongViecRow> psc = layPhieuSuaChuaTrongTuan(maNV, tuKhoa, tuNgay, denNgay);
+		ArrayList<CongViecRow> ptn = layPhieuTiepNhanChoLapPhieu(maNV, tuKhoa, tuNgay, denNgay);
+		ds.addAll(psc);
+		ds.addAll(ptn);
 		return ds;
 	}
 
@@ -275,19 +387,27 @@ public class DanhSachCongViecGUI extends JPanel {
 		ActionButton btnTraCuu = new ActionButton("Tra cứu", ActionButton.KIEU_CHINH, IMG_TIM_KIEM);
 		ActionButton btnLoc = new ActionButton("Lọc phiếu", ActionButton.KIEU_CHINH, ICON_LOC);
 		ActionButton btnDatLai = new ActionButton("Đặt lại", ActionButton.KIEU_VIEN_XANH, IMG_DAT_LAI);
+		btnTraCuu.setPreferredSize(new Dimension(112, 36));
+		btnLoc.setPreferredSize(new Dimension(112, 36));
+		btnDatLai.setPreferredSize(new Dimension(96, 36));
 		btnTraCuu.addActionListener(e -> traCuu());
 		btnLoc.addActionListener(e -> locPhieu());
 		btnDatLai.addActionListener(e -> datLai());
 		txtTuKhoa.addActionListener(e -> traCuu());
 
+		JPanel cumNut = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		cumNut.setOpaque(false);
+		cumNut.setBorder(new EmptyBorder(20, 0, 0, 0));
+		cumNut.add(btnTraCuu);
+		cumNut.add(btnLoc);
+		cumNut.add(btnDatLai);
+
 		JPanel hang = new JPanel(new GridBagLayout());
 		hang.setOpaque(false);
 		themCot(hang, labeled("Mã phiếu / Biển số", txtTuKhoa), 0, 1.0, 16);
-		themCot(hang, labeled("Ngày phân công", dtNgay), 1, 0.85, 16);
-		themCot(hang, labeledFixed(" ", btnTraCuu), 2, 0, 16);
-		themCot(hang, labeled("Trạng thái", cboTrangThai), 3, 1.0, 16);
-		themCot(hang, labeledFixed(" ", btnLoc), 4, 0, 16);
-		themCot(hang, labeledFixed(" ", btnDatLai), 5, 0, 0);
+		themCot(hang, labeled("Ngày phân công", dtNgay), 1, 0.8, 16);
+		themCot(hang, labeled("Trạng thái", cboTrangThai), 2, 0.8, 16);
+		themCot(hang, cumNut, 3, 0, 0);
 
 		the.getBody().add(hang, BorderLayout.CENTER);
 		return the;
@@ -457,8 +577,10 @@ public class DanhSachCongViecGUI extends JPanel {
 				}
 			}
 		});
-		JPanel khungLuoi = new JPanel(new BorderLayout());
+		khungLuoi = new JPanel(new BorderLayout());
 		khungLuoi.setBorder(new LineBorder(VIEN_COT));
+		khungLuoi.setMinimumSize(new Dimension(0, MIN_CAO_COT));
+		khungLuoi.setPreferredSize(new Dimension(0, MIN_CAO_COT));
 		khungLuoi.add(luoiTuan, BorderLayout.CENTER);
 
 		the.getBody().add(dau, BorderLayout.NORTH);
@@ -513,10 +635,13 @@ public class DanhSachCongViecGUI extends JPanel {
 	/** Lấy công việc của tuần đang xem (qua DAO), cập nhật thống kê và vẽ lại lịch. */
 	private void taiLaiTuan() {
 		LocalDate dau = dauTuan();
-		List<CongViecRow> ds = layCongViecTrongTuan(maNV, txtTuKhoa.getText().trim(), dau, dau.plusDays(6));
 		dsTuan.clear();
-		if (ds != null) {
-			dsTuan.addAll(ds);
+		try {
+			dsTuan.addAll(layCongViecTrongTuan(maNV, txtTuKhoa.getText().trim(), dau, dau.plusDays(6)));
+		} catch (SQLException e) {
+			JOptionPane.showMessageDialog(this, "Không thể tải danh sách công việc: " + e.getMessage(),
+					"Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+			e.printStackTrace();
 		}
 		capNhatSoLieu();
 		apDungLocTrangThai();
@@ -564,14 +689,19 @@ public class DanhSachCongViecGUI extends JPanel {
 			LocalDate ngay = dau.plusDays(i);
 			List<CongViecRow> viec = new ArrayList<>();
 			for (CongViecRow cv : dsHienThi) {
-				if (ngay.equals(cv.ngayPhanCong)) {
+				if (ngay.equals(cv.ngay)) {
 					viec.add(cv);
 				}
 			}
 			luoiTuan.add(taoCotNgay(i, ngay, viec, rongChu));
 		}
+		Dimension kichThuocLuoi = luoiTuan.getPreferredSize();
+		int chieuCaoLuoi = Math.max(kichThuocLuoi.height, MIN_CAO_COT);
+		luoiTuan.setPreferredSize(new Dimension(0, chieuCaoLuoi));
+		khungLuoi.setPreferredSize(new Dimension(0, chieuCaoLuoi));
 		lblKhoangTuan.setText(dinhDangKhoangTuan(dau, dau.plusDays(6)));
 		lblSoCongViec.setText(dsHienThi.size() + " công việc trong tuần");
+		khungLuoi.revalidate();
 		luoiTuan.revalidate();
 		luoiTuan.repaint();
 	}
@@ -608,9 +738,7 @@ public class DanhSachCongViecGUI extends JPanel {
 		chu.add(lblThu);
 		chu.add(lblNgay);
 		header.add(chu, BorderLayout.WEST);
-		if (viec.isEmpty()) {
-			header.add(taoHuyHieuSo("0"), BorderLayout.EAST);
-		}
+		
 		cot.add(header, BorderLayout.NORTH);
 
 		// --- Thân cột: các thẻ công việc ---
@@ -629,32 +757,7 @@ public class DanhSachCongViecGUI extends JPanel {
 		return cot;
 	}
 
-	private static JComponentTron taoHuyHieuSo(String so) {
-		return new JComponentTron(so);
-	}
-
-	/** Huy hiệu tròn xám nhỏ chứa một số. */
-	private static class JComponentTron extends JLabel {
-		private static final long serialVersionUID = 1L;
-
-		JComponentTron(String so) {
-			super(so, SwingConstants.CENTER);
-			setFont(FONT_SMALL_BOLD);
-			setForeground(TEXT_MUTED);
-			setPreferredSize(new Dimension(22, 22));
-			setOpaque(false);
-		}
-
-		@Override
-		protected void paintComponent(Graphics g) {
-			Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			g2.setColor(new Color(228, 231, 236));
-			g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
-			g2.dispose();
-			super.paintComponent(g);
-		}
-	}
+	
 
 	/** Khoảng tuần: "12 – 18 Tháng 10, 2026" (xử lý cả trường hợp tuần nằm giữa hai tháng / hai năm). */
 	private static String dinhDangKhoangTuan(LocalDate dau, LocalDate cuoi) {
@@ -675,27 +778,47 @@ public class DanhSachCongViecGUI extends JPanel {
 	// =====================================================================
 	private void xuLyHanhDong(CongViecRow cv) {
 		if (TT_DANG_THUC_HIEN.equals(cv.trangThai)) {
+			// Thẻ xanh dương (PhieuSuaChua đang sửa chữa) -> màn hình theo dõi, truyền mã PSC
 			if (moTheoDoi != null) {
 				moTheoDoi.accept(cv.maPhieu);
 			}
 		} else if (TT_CHO_BAT_DAU.equals(cv.trangThai)) {
+			// Thẻ vàng (PhieuTiepNhan đã phân công) -> lập phiếu sửa chữa, truyền mã PTN
 			if (moLapPhieuSuaChua != null) {
 				moLapPhieuSuaChua.accept(cv.maPhieu);
 			} else {
-				JOptionPane.showMessageDialog(this, "Chức năng lập phiếu sửa chữa cho " + cv.maPhieu
-						+ " đang được xây dựng.", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+				lapPhieuSuaChuaTuThe(cv);
 			}
 		} else {
 			xemChiTiet(cv);
 		}
 	}
 
+	/** Lập phiếu sửa chữa ngay trên màn hình này (khi không truyền callback moLapPhieuSuaChua). */
+	private void lapPhieuSuaChuaTuThe(CongViecRow cv) {
+		int c = JOptionPane.showConfirmDialog(this,
+				"Lập phiếu sửa chữa cho phiếu tiếp nhận " + cv.maPhieu + " (xe " + cv.bienSo + ")?",
+				"Lập phiếu sửa chữa", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+		if (c != JOptionPane.YES_OPTION) {
+			return;
+		}
+		String maPSC = lapPhieuSuaChua(cv.maPhieu, maNV);
+		if (maPSC != null) {
+			JOptionPane.showMessageDialog(this, "Đã lập phiếu sửa chữa " + maPSC + ".", "Thông báo",
+					JOptionPane.INFORMATION_MESSAGE);
+			taiLaiTuan(); // thẻ vàng sẽ chuyển thành thẻ xanh dương
+		} else {
+			JOptionPane.showMessageDialog(this, "Lập phiếu sửa chữa thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
 	private void xemChiTiet(CongViecRow cv) {
-		// TODO: có thể tải thêm chi tiết (checklist, phụ tùng đã dùng...) từ DAO để hiển thị
+		// TODO: có thể tải thêm chi tiết (dịch vụ đã thực hiện, phụ tùng đã dùng...) từ DAO để hiển thị
+		String nhanNgay = cv.nguon == CongViecRow.NGUON_PHIEU_SUA_CHUA ? "Ngày lập phiếu: " : "Ngày phân công: ";
 		JOptionPane.showMessageDialog(this,
 				"Mã phiếu: " + cv.maPhieu + "\nBiển số: " + cv.bienSo + "\nHãng xe: " + cv.hangXe + "\nLoại xe: "
-						+ cv.loaiXe + "\nNgày phân công: " + cv.ngayPhanCong.format(FMT_NGAY) + "\nTrạng thái: "
-						+ cv.trangThai + "\nYêu cầu: " + cv.yeuCau,
+						+ cv.loaiXe + "\n" + nhanNgay + (cv.ngay == null ? "" : cv.ngay.format(FMT_NGAY))
+						+ "\nTrạng thái: " + cv.trangThai + "\nYêu cầu: " + cv.yeuCau,
 				"Chi tiết công việc", JOptionPane.INFORMATION_MESSAGE);
 	}
 
@@ -734,7 +857,7 @@ public class DanhSachCongViecGUI extends JPanel {
 
 	private static String tenNut(String tt) {
 		if (TT_CHO_BAT_DAU.equals(tt)) {
-			return "Lập phiếu sửa chữa";
+			return "Lập phiếu SC";
 		}
 		if (TT_DANG_THUC_HIEN.equals(tt)) {
 			return "Theo dõi công việc";

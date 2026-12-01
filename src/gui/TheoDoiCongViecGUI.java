@@ -66,8 +66,13 @@ import javax.swing.table.TableCellRenderer;
  * dữ liệu trong {@link #refresh()} (gọi trong onHienThi). Mở trực tiếp từ menu thì refresh() sẽ tải công việc
  * đang phụ trách (qua layMaPhieuDangPhuTrach).
  *
- * KHÔNG có dữ liệu mẫu và chưa gắn với CSDL cụ thể (sẽ cập nhật theo CSDL mới). Các hàm "TODO": xem khối
- * "KẾT NỐI CƠ SỞ DỮ LIỆU" bên dưới.
+ * Ánh xạ CSDL (QuanLyGaraOto_v3):
+ *  - Thông tin công việc : PhieuSuaChua (maPSC) -> PhieuTiepNhan (bienSoXe, maKH) -> KhachHang (hoTenKH, sdt)
+ *  - Checklist           : ChiTietDichVu (trangThai, ghiChu, thoiGianCapNhat) + DichVu.tenDichVu
+ *  - Phụ tùng sử dụng    : ChiTietPhuTung (soLuongDuKien, soLuongDaDung, soLuongCapPhat) + PhuTung
+ *  - Yêu cầu xuất kho    : PhieuYeuCauXuatKho + ChiTietYeuCauXuatKho (theo lô LoPhuTung)
+ *
+ * KHÔNG có dữ liệu mẫu. Các hàm "TODO" (DAO): xem khối "KẾT NỐI CƠ SỞ DỮ LIỆU" bên dưới.
  */
 public class TheoDoiCongViecGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -83,6 +88,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	// ====== Nhãn trạng thái ======
 	private static final String TT_DV_XONG = "Hoàn thành";
 	private static final String TT_DV_CHUA = "Chưa thực hiện";
+	private static final String TT_DV_DANG = "Đang thực hiện"; // ChiTietDichVu.trangThai (hiển thị, chưa tích)
 	private static final String TT_PT_DA_CAP = "Đã cấp";
 	private static final String TT_PT_CHO = "Chờ xuất kho";
 
@@ -112,18 +118,20 @@ public class TheoDoiCongViecGUI extends JPanel {
 		}
 	}
 
-	/** Một dịch vụ trong checklist. */
+	/** Một dịch vụ trong checklist (một dòng ChiTietDichVu). */
 	private static class DichVuRow {
-		final String ma, ten;
+		final String ma, ten; // maDichVu, tenDichVu
 		String ghiChu;
-		boolean hoanThanh;
-		LocalDateTime capNhat; // null = chưa cập nhật
+		String trangThai; // "Chưa thực hiện" / "Đang thực hiện" / "Hoàn thành" (đúng giá trị cột trangThai)
+		boolean hoanThanh; // = trangThai là "Hoàn thành"
+		LocalDateTime capNhat; // thoiGianCapNhat, null = chưa cập nhật
 
-		DichVuRow(String ma, String ten, String ghiChu, boolean hoanThanh, LocalDateTime capNhat) {
+		DichVuRow(String ma, String ten, String ghiChu, String trangThai, LocalDateTime capNhat) {
 			this.ma = ma;
 			this.ten = ten;
 			this.ghiChu = ghiChu;
-			this.hoanThanh = hoanThanh;
+			this.trangThai = trangThai;
+			this.hoanThanh = TT_DV_XONG.equalsIgnoreCase(trangThai);
 			this.capNhat = capNhat;
 		}
 	}
@@ -232,7 +240,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 
 	/**
 	 * Chọn công việc cần theo dõi (chỉ ghi nhớ mã phiếu). Dữ liệu được tải khi màn hình hiển thị (refresh()).
-	 * @param maPhieu mã phiếu của công việc (lấy từ thẻ công việc ở DanhSachCongViecGUI)
+	 * @param maPhieu mã phiếu sửa chữa - maPSC (lấy từ thẻ xanh dương ở DanhSachCongViecGUI)
 	 */
 	public void napCongViec(String maPhieu) {
 		this.maPhieuHienTai = maPhieu;
@@ -254,63 +262,89 @@ public class TheoDoiCongViecGUI extends JPanel {
 	// =====================================================================
 
 	/**
-	 * Mã phiếu của công việc đang thực hiện mà kỹ thuật viên phụ trách (dùng khi mở màn hình trực tiếp từ menu).
-	 * @return mã phiếu, hoặc null nếu không có công việc nào đang thực hiện
+	 * Mã phiếu sửa chữa (maPSC) đang thực hiện mà kỹ thuật viên phụ trách - dùng khi mở màn hình trực tiếp từ menu.
+	 * Gợi ý: PhieuSuaChua WHERE maNVPhuTrach = maNV AND trangThai = N'Đang sửa chữa' ORDER BY ngayLapPhieu DESC.
+	 * @return maPSC, hoặc null nếu không có công việc nào đang thực hiện
 	 */
 	private String layMaPhieuDangPhuTrach(String maNV) {
-		// TODO: return congViecDAO.layMaPhieuDangThucHien(maNV);
+		// TODO: return phieuSuaChuaDAO.layMaPSCDangSuaChua(maNV);
 		return null;
 	}
 
-	/** Thông tin chung của công việc; null nếu không tìm thấy. TODO: gọi DAO rồi new ThongTinRow(...). */
-	private ThongTinRow layThongTinCongViec(String maPhieu) {
-		// TODO: return new ThongTinRow(maPhieu, tenKhach, sdtKhach, bienSo);
+	/**
+	 * Thông tin chung của công việc; null nếu không tìm thấy.
+	 * Gợi ý: PhieuSuaChua(maPSC) JOIN PhieuTiepNhan (maPTN) -> bienSoXe, maKH; JOIN KhachHang -> hoTenKH, sdt.
+	 * TODO: return new ThongTinRow(maPSC, hoTenKH, sdt, bienSoXe);
+	 */
+	private ThongTinRow layThongTinCongViec(String maPSC) {
 		return null;
 	}
 
-	/** Danh sách dịch vụ (checklist) của công việc. TODO: gọi DAO rồi ds.add(new DichVuRow(...)). */
-	private List<DichVuRow> layChecklistCongViec(String maPhieu) {
+	/**
+	 * Danh sách dịch vụ (checklist) của công việc.
+	 * Gợi ý: ChiTietDichVu WHERE maPSC = ? JOIN DichVu -> tenDichVu.
+	 * TODO: ds.add(new DichVuRow(maDichVu, tenDichVu, ghiChu, trangThai, thoiGianCapNhat));
+	 */
+	private List<DichVuRow> layChecklistCongViec(String maPSC) {
 		List<DichVuRow> ds = new ArrayList<>();
-		// TODO: ds.add(new DichVuRow(ma, tenDichVu, ghiChu, hoanThanh, thoiGianCapNhat));
+		// TODO: ds.add(new DichVuRow(...));
 		return ds;
 	}
 
-	/** Danh sách phụ tùng sử dụng của công việc. TODO: gọi DAO rồi ds.add(new PhuTungRow(...)). */
-	private List<PhuTungRow> layPhuTungSuDung(String maPhieu) {
+	/**
+	 * Danh sách phụ tùng sử dụng của công việc.
+	 * Gợi ý: ChiTietPhuTung WHERE maPSC = ? JOIN PhuTung -> tenPhuTung, donViTinh.
+	 * TODO: ds.add(new PhuTungRow(maPhuTung, tenPhuTung, donViTinh, soLuongDuKien, soLuongDaDung, soLuongCapPhat));
+	 */
+	private List<PhuTungRow> layPhuTungSuDung(String maPSC) {
 		List<PhuTungRow> ds = new ArrayList<>();
-		// TODO: ds.add(new PhuTungRow(ma, ten, donViTinh, duKien, daDung, capPhat));
+		// TODO: ds.add(new PhuTungRow(...));
 		return ds;
 	}
 
-	/** Danh sách phụ tùng để chọn khi thêm phụ tùng phát sinh. TODO: gọi DAO rồi ds.add(new PhuTungChon(...)). */
+	/**
+	 * Danh sách phụ tùng để chọn khi thêm phụ tùng phát sinh.
+	 * TODO: SELECT maPhuTung, tenPhuTung, donViTinh FROM PhuTung rồi ds.add(new PhuTungChon(...)).
+	 */
 	private List<PhuTungChon> layDanhSachPhuTung() {
 		List<PhuTungChon> ds = new ArrayList<>();
-		// TODO: ds.add(new PhuTungChon(ma, ten, donViTinh));
+		// TODO: ds.add(new PhuTungChon(...));
 		return ds;
 	}
 
 	/**
-	 * Lưu tiến độ: trạng thái / ghi chú / thời gian cập nhật của từng dịch vụ, số lượng đã dùng và các phụ tùng
-	 * phát sinh mới thêm (phụ tùng chưa có trong công việc). NÊN chạy trong một transaction.
+	 * Lưu tiến độ. NÊN chạy trong MỘT transaction:
+	 *  - UPDATE ChiTietDichVu SET trangThai, ghiChu, thoiGianCapNhat cho từng dịch vụ trong checklist
+	 *  - UPDATE ChiTietPhuTung SET soLuongDaDung (ràng buộc CSDL: soLuongDaDung <= soLuongCapPhat)
+	 *  - INSERT ChiTietPhuTung cho các phụ tùng phát sinh mới thêm (chưa có trong phiếu): soLuongDuKien lấy từ
+	 *    giao diện, soLuongDaDung = 0, soLuongCapPhat = 0, donGia = PhuTung.donGiaHienTai,
+	 *    thueSuatVAT = PhuTung.thueSuatVAT
 	 * @return true nếu lưu thành công
 	 */
-	private boolean luuTienDo(String maPhieu, List<DichVuRow> checklist, List<PhuTungRow> phuTung) {
-		// TODO: return congViecDAO.luuTienDo(...);
-		return false;
-	}
-
-	/** Đánh dấu công việc hoàn thành. @return true nếu thành công */
-	private boolean hoanThanhCongViec(String maPhieu) {
-		// TODO: return congViecDAO.hoanThanh(maPhieu);
+	private boolean luuTienDo(String maPSC, List<DichVuRow> checklist, List<PhuTungRow> phuTung) {
+		// TODO: return phieuSuaChuaDAO.luuTienDo(...);
 		return false;
 	}
 
 	/**
-	 * Lập yêu cầu xuất kho cho các phụ tùng còn chờ cấp (cấp phát < dự kiến).
-	 * @return true nếu lập thành công
+	 * Đánh dấu công việc hoàn thành: UPDATE PhieuSuaChua SET trangThai = N'Hoàn thành' WHERE maPSC = ?
+	 * @return true nếu thành công
 	 */
-	private boolean lapYeuCauXuatKho(String maPhieu, List<PhuTungRow> cacPhuTungCho) {
-		// TODO: return yeuCauXuatKhoDAO.lap(...);
+	private boolean hoanThanhCongViec(String maPSC) {
+		// TODO: return phieuSuaChuaDAO.hoanThanh(maPSC);
+		return false;
+	}
+
+	/**
+	 * Lập yêu cầu xuất kho cho các phụ tùng còn chờ cấp (soLuongCapPhat < soLuongDuKien). NÊN chạy trong MỘT
+	 * transaction:
+	 *  1) INSERT PhieuYeuCauXuatKho (trangThai = N'Chờ duyệt', maNVYeuCau = maNVYeuCau, maPSC = maPSC)
+	 *  2) INSERT ChiTietYeuCauXuatKho (maYCXK, maLo, soLuongYeuCau): với mỗi phụ tùng cần (duKien - capPhat),
+	 *     chọn các lô LoPhuTung còn tồn (soLuongTon > 0), ưu tiên hạn sử dụng gần nhất, có thể gộp nhiều lô.
+	 * @return true nếu lập thành công (false nếu tồn kho không đủ)
+	 */
+	private boolean lapYeuCauXuatKho(String maPSC, String maNVYeuCau, List<PhuTungRow> cacPhuTungCho) {
+		// TODO: return phieuYeuCauXuatKhoDAO.lap(...);
 		return false;
 	}
 
@@ -583,7 +617,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 		modelChecklist.setRowCount(0);
 		for (DichVuRow dv : dsDichVu) {
 			modelChecklist.addRow(new Object[] { dv.hoanThanh, dv.ten, dv.ghiChu == null ? "" : dv.ghiChu,
-					dv.capNhat == null ? "—" : dv.capNhat.format(FMT_CAP_NHAT), dv.hoanThanh ? TT_DV_XONG : TT_DV_CHUA });
+					dv.capNhat == null ? "—" : dv.capNhat.format(FMT_CAP_NHAT), nhanTrangThaiDichVu(dv) });
 		}
 		int n = Math.max(2, dsDichVu.size());
 		spChecklist.setPreferredSize(new Dimension(100, CAO_HEADER + n * CAO_DONG));
@@ -601,6 +635,14 @@ public class TheoDoiCongViecGUI extends JPanel {
 		spPhuTung.setPreferredSize(new Dimension(100, CAO_HEADER + n * CAO_DONG));
 		cardPhuTung.revalidate();
 		cardPhuTung.repaint();
+	}
+
+	/** Nhãn hiển thị của dịch vụ: Hoàn thành / Đang thực hiện / Chưa thực hiện. */
+	private static String nhanTrangThaiDichVu(DichVuRow dv) {
+		if (dv.hoanThanh) {
+			return TT_DV_XONG;
+		}
+		return TT_DV_DANG.equalsIgnoreCase(dv.trangThai) ? TT_DV_DANG : TT_DV_CHUA;
 	}
 
 	/** Đã cấp: cấp phát >= dự kiến; ngược lại: Chờ xuất kho. */
@@ -627,6 +669,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 	// =====================================================================
 	private void danhDauDichVu(DichVuRow dv) {
 		dv.hoanThanh = !dv.hoanThanh;
+		dv.trangThai = dv.hoanThanh ? TT_DV_XONG : TT_DV_CHUA;
 		dv.capNhat = dv.hoanThanh ? LocalDateTime.now() : null;
 		hienThiChecklist();
 		capNhatTienDo();
@@ -735,7 +778,7 @@ public class TheoDoiCongViecGUI extends JPanel {
 		if (c != JOptionPane.YES_OPTION) {
 			return;
 		}
-		if (lapYeuCauXuatKho(maPhieuHienTai, cho)) {
+		if (lapYeuCauXuatKho(maPhieuHienTai, maNV, cho)) {
 			JOptionPane.showMessageDialog(this, "Đã lập yêu cầu xuất kho.", "Thông báo",
 					JOptionPane.INFORMATION_MESSAGE);
 			taiDuLieu();
