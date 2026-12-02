@@ -17,6 +17,46 @@ import entity.NhanVien;
 public class NhanVienDAO {
 	public NhanVienDAO() {
 	}
+
+	public ArrayList<NhanVien> layKyThuatVienDangLam(String tuKhoa) throws SQLException {
+		ArrayList<NhanVien> ds = new ArrayList<>();
+		StringBuilder sql = new StringBuilder(
+				"SELECT nv.maNV, nv.hoTenNV, nv.trangThai "
+						+ "FROM NhanVien nv "
+						+ "INNER JOIN TaiKhoan tk ON tk.tenDangNhap = nv.maNV "
+						+ "WHERE tk.maVaiTro = ? AND nv.trangThai = ?");
+		boolean coTuKhoa = tuKhoa != null && !tuKhoa.trim().isEmpty();
+		if (coTuKhoa) {
+			sql.append(" AND (nv.hoTenNV LIKE ? OR nv.maNV LIKE ?)");
+		}
+		sql.append(" ORDER BY nv.hoTenNV, nv.maNV");
+
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql.toString())) {
+			stmt.setString(1, "KYTHUATVIEN");
+			stmt.setNString(2, "Đang làm việc");
+			if (coTuKhoa) {
+				String tuKhoaLike = "%" + tuKhoa.trim() + "%";
+				stmt.setString(3, tuKhoaLike);
+				stmt.setString(4, tuKhoaLike);
+			}
+			try (ResultSet rs = stmt.executeQuery()) {
+				while (rs.next()) {
+					ds.add(new NhanVien(rs.getString("maNV"), rs.getString("hoTenNV"),
+							null, null, null, null, null, null, null, rs.getString("trangThai")));
+				}
+			}
+		}
+		return ds;
+	}
+
+	private Connection getConnection() throws SQLException {
+		Connection con = ConnectDB.getConnection();
+		if (con == null || con.isClosed()) {
+			ConnectDB.getInstance().connect();
+			con = ConnectDB.getConnection();
+		}
+		return con;
+	}
 	
 	public ArrayList<NhanVien> getdsNV() throws SQLException{
 		ArrayList<NhanVien> dsNV = new ArrayList<NhanVien>();

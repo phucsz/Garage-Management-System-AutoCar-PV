@@ -20,10 +20,10 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -57,6 +57,10 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
+import business.PhanCongCongViecBUS;
+import entity.NhanVien;
+import entity.PhieuTiepNhan;
+
 /**
  * Màn hình PHÂN CÔNG CÔNG VIỆC của Quản lý (JPanel) - nhúng vào CardLayout của TrangChuQuanLyGUI.
  *
@@ -77,7 +81,7 @@ import javax.swing.table.TableCellRenderer;
  * Ánh xạ CSDL (QuanLyGaraOto_v3): PhieuTiepNhan (trangThai, maNVKyThuatPhuTrach, ngayPhanCong), KhachHang, Xe,
  * NhanVien + TaiKhoan (maVaiTro = 'KYTHUATVIEN').
  *
- * KHÔNG có dữ liệu mẫu. Các hàm "TODO" (DAO): timPhieuTiepNhan, layDanhSachKyThuatVien, phanCongKyThuatVien.
+ * Dữ liệu danh sách và phân công được xử lý qua BUS, DAO và CSDL.
  */
 public class PhanCongCongViecGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -87,8 +91,8 @@ public class PhanCongCongViecGUI extends JPanel {
 	// Ví dụ: "/images/icon_xacNhan.png" hoặc chỉ "icon_xacNhan.png" (tự hiểu là nằm trong /images/).
 	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_TIM_KIEM... nằm trong UITheme.)
 	// =====================================================================
-	private static final String ICON_XAC_NHAN = ""; // TODO: icon dấu tích ở nút "Xác nhận phân công"
-	private static final String ICON_DONG = ""; // TODO: icon dấu X ở nút "Đóng"
+	private static final String ICON_XAC_NHAN = "/images/icon_check.png"; // TODO: icon dấu tích ở nút "Xác nhận phân công"
+	private static final String ICON_DONG = "/images/icon_dong.png"; // TODO: icon dấu X ở nút "Đóng"
 
 	// ====== Giá trị cột PhieuTiepNhan.trangThai trong CSDL ======
 	public static final String TT_CHO_PHAN_CONG = "Chờ phân công";
@@ -107,7 +111,7 @@ public class PhanCongCongViecGUI extends JPanel {
 			new EmptyBorder(0, PAD_TRAI, 0, 8));
 	private static final Color MAU_CHO = new Color(176, 112, 0);
 
-	/** Một phiếu tiếp nhận trong danh sách. TODO: có thể thay bằng entity.PhieuTiepNhan (JOIN KhachHang, Xe...). */
+	/** Một phiếu tiếp nhận trong danh sách, ánh xạ từ entity.PhieuTiepNhan. */
 	private static class PhieuTiepNhanRow {
 		final String maPTN, bienSo, hangXe, loaiXe, tenKhach, sdtKhach, noiDung, trangThai;
 		// Kỹ thuật viên đã được phân công (null nếu chưa phân công)
@@ -150,9 +154,9 @@ public class PhanCongCongViecGUI extends JPanel {
 	}
 
 	private final Runnable quayVeTrangChu;
+	private final PhanCongCongViecBUS phanCongBUS = new PhanCongCongViecBUS();
 	private final List<PhieuTiepNhanRow> dsPhieu = new ArrayList<>();
 	private int trang = 1;
-	private boolean dangNap = false;
 
 	// ---- Tra cứu ----
 	private Input txtTuKhoa;
@@ -200,16 +204,14 @@ public class PhanCongCongViecGUI extends JPanel {
 	 * hiển thị các phiếu đang chờ phân công.
 	 */
 	public void refresh() {
-		dangNap = true;
 		txtTuKhoa.setText("");
 		dtNgay.setNgay(null);
 		cboTrangThai.setSelectedIndex(0); // "Chờ phân công"
-		dangNap = false;
 		taiLaiDanhSach();
 	}
 
 	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA CÁC HÀM TRONG KHỐI NÀY
+	// TRUY CẬP DỮ LIỆU QUA BUS
 	// =====================================================================
 
 	/**
@@ -221,12 +223,24 @@ public class PhanCongCongViecGUI extends JPanel {
 	 * JOIN KhachHang (maKH) -> hoTenKH, sdt; JOIN Xe (bienSoXe) -> hangXe, loaiXe;
 	 * LEFT JOIN NhanVien (maNVKyThuatPhuTrach) -> maNV, hoTenNV, trangThai (chỉ có với phiếu đã phân công).
 	 * @param ngay ngày tiếp nhận cần lọc, null = mọi ngày
-	 * TODO: gọi DAO rồi ds.add(new PhieuTiepNhanRow(maPTN, bienSoXe, hangXe, loaiXe, hoTenKH, sdt, yeuCauKhachHang,
-	 * trangThai, maNVKyThuat, hoTenNVKyThuat, trangThaiNVKyThuat)).
 	 */
-	private List<PhieuTiepNhanRow> timPhieuTiepNhan(String tuKhoa, LocalDate ngay, String trangThai) {
+	private List<PhieuTiepNhanRow> timPhieuTiepNhan(String tuKhoa, LocalDate ngay, String trangThai)
+			throws SQLException {
 		List<PhieuTiepNhanRow> ds = new ArrayList<>();
-		// TODO: ds.add(new PhieuTiepNhanRow(...));
+		for (PhieuTiepNhan ptn : phanCongBUS.timPhieuTiepNhan(tuKhoa, ngay, trangThai)) {
+			NhanVien kyThuatVien = ptn.getKyThuatVienPhuTrach();
+			ds.add(new PhieuTiepNhanRow(
+					ptn.getMaPTN(),
+					ptn.getXe() == null ? "" : ptn.getXe().getBienSoXe(),
+					ptn.getXe() == null ? "" : ptn.getXe().getHangXe(),
+					ptn.getXe() == null ? "" : ptn.getXe().getLoaiXe(),
+					ptn.getKhachHang() == null ? "" : ptn.getKhachHang().getHoTenKH(),
+					ptn.getKhachHang() == null ? "" : ptn.getKhachHang().getSdt(),
+					ptn.getYeuCauKhachHang(), ptn.getTrangThai(),
+					kyThuatVien == null ? null : kyThuatVien.getMaNV(),
+					kyThuatVien == null ? null : kyThuatVien.getHoTenNV(),
+					kyThuatVien == null ? null : kyThuatVien.getTrangThai()));
+		}
 		return ds;
 	}
 
@@ -235,11 +249,12 @@ public class PhanCongCongViecGUI extends JPanel {
 	 * Gợi ý: NhanVien JOIN TaiKhoan (tenDangNhap = maNV) WHERE maVaiTro = 'KYTHUATVIEN'
 	 *        AND NhanVien.trangThai = N'Đang làm việc'
 	 *        AND (tuKhoa rỗng OR hoTenNV LIKE %tuKhoa% OR maNV LIKE %tuKhoa%) ORDER BY hoTenNV.
-	 * TODO: ds.add(new KyThuatVienRow(maNV, hoTenNV, trangThai)).
 	 */
-	private List<KyThuatVienRow> layDanhSachKyThuatVien(String tuKhoa) {
+	private List<KyThuatVienRow> layDanhSachKyThuatVien(String tuKhoa) throws SQLException {
 		List<KyThuatVienRow> ds = new ArrayList<>();
-		// TODO: ds.add(new KyThuatVienRow(...));
+		for (NhanVien nv : phanCongBUS.layDanhSachKyThuatVien(tuKhoa)) {
+			ds.add(new KyThuatVienRow(nv.getMaNV(), nv.getHoTenNV(), nv.getTrangThai()));
+		}
 		return ds;
 	}
 
@@ -250,9 +265,8 @@ public class PhanCongCongViecGUI extends JPanel {
 	 * Nên kiểm tra số dòng bị ảnh hưởng = 1 (tránh hai quản lý phân công cùng lúc cho một phiếu).
 	 * @return true nếu phân công thành công
 	 */
-	private boolean phanCongKyThuatVien(String maPTN, String maNVKyThuat) {
-		// TODO: return phieuTiepNhanDAO.phanCong(maPTN, maNVKyThuat);
-		return false;
+	private boolean phanCongKyThuatVien(String maPTN, String maNVKyThuat) throws SQLException {
+		return phanCongBUS.phanCongKyThuatVien(maPTN, maNVKyThuat);
 	}
 
 	// =====================================================================
@@ -315,11 +329,6 @@ public class PhanCongCongViecGUI extends JPanel {
 		btnTim.addActionListener(e -> taiLaiDanhSach());
 		btnLamMoi.addActionListener(e -> refresh());
 		txtTuKhoa.addActionListener(e -> taiLaiDanhSach());
-		cboTrangThai.addActionListener(e -> {
-			if (!dangNap) {
-				taiLaiDanhSach();
-			}
-		});
 
 		JPanel hang = new JPanel(new GridBagLayout());
 		hang.setOpaque(false);
@@ -455,17 +464,30 @@ public class PhanCongCongViecGUI extends JPanel {
 	// =====================================================================
 	private void taiLaiDanhSach() {
 		String trangThai = (String) cboTrangThai.getSelectedItem();
-		List<PhieuTiepNhanRow> ds = timPhieuTiepNhan(txtTuKhoa.getText().trim(), dtNgay.getNgay(), trangThai);
+		List<PhieuTiepNhanRow> ds = new ArrayList<>();
+		String loiTaiDuLieu = null;
+		try {
+			ds = timPhieuTiepNhan(txtTuKhoa.getText().trim(), dtNgay.getNgay(), trangThai);
+		} catch (SQLException e) {
+			loiTaiDuLieu = e.getMessage() == null ? e.toString() : e.getMessage();
+			e.printStackTrace();
+		}
 		dsPhieu.clear();
 		if (ds != null) {
 			dsPhieu.addAll(ds);
 		}
 		boolean cho = TT_CHO_PHAN_CONG.equals(trangThai);
-		tblPhieu.setThongBaoTrong(cho ? "Hiện không có phiếu tiếp nhận nào đang chờ phân công."
-				: "Không tìm thấy phiếu tiếp nhận đã phân công phù hợp với điều kiện tra cứu.");
-		cardDanhSach.setNote(dsPhieu.size() + (cho ? " phiếu đang chờ" : " phiếu đã phân công"));
+		tblPhieu.setThongBaoTrong(loiTaiDuLieu != null ? "Không thể tải danh sách phiếu tiếp nhận."
+				: cho ? "Hiện không có phiếu tiếp nhận nào đang chờ phân công."
+						: "Không tìm thấy phiếu tiếp nhận đã phân công phù hợp với điều kiện tra cứu.");
+		cardDanhSach.setNote(loiTaiDuLieu != null ? "Lỗi tải dữ liệu"
+				: dsPhieu.size() + (cho ? " phiếu đang chờ" : " phiếu đã phân công"));
 		trang = 1;
 		hienThiTrang();
+		if (loiTaiDuLieu != null) {
+			JOptionPane.showMessageDialog(this, "Không thể tải danh sách phiếu tiếp nhận: " + loiTaiDuLieu,
+					"Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	private int tongSoTrang() {
@@ -733,10 +755,17 @@ public class PhanCongCongViecGUI extends JPanel {
 
 		// ---------- Dữ liệu & hiển thị ----------
 		private void napKyThuat(String tuKhoa) {
-			List<KyThuatVienRow> ds = layDanhSachKyThuatVien(tuKhoa);
 			dsKyThuat.clear();
-			if (ds != null) {
-				dsKyThuat.addAll(ds);
+			try {
+				List<KyThuatVienRow> ds = layDanhSachKyThuatVien(tuKhoa);
+				if (ds != null) {
+					dsKyThuat.addAll(ds);
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+				String thongBao = e.getMessage() == null ? e.toString() : e.getMessage();
+				JOptionPane.showMessageDialog(this, "Không thể tải danh sách kỹ thuật viên: " + thongBao,
+						"Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
 			}
 			trangKT = 1;
 			veDanhSach();
@@ -806,15 +835,23 @@ public class PhanCongCongViecGUI extends JPanel {
 			if (c != JOptionPane.YES_OPTION) {
 				return;
 			}
-			if (phanCongKyThuatVien(phieu.maPTN, daChon.maNV)) {
-				JOptionPane.showMessageDialog(this, "Đã phân công " + daChon.hoTen + " phụ trách phiếu " + phieu.maPTN
-						+ ".", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
-				dispose();
-				taiLaiDanhSach(); // phiếu vừa phân công sẽ biến mất khỏi danh sách "Chờ phân công"
-			} else {
-				JOptionPane.showMessageDialog(this,
-						"Phân công thất bại! Phiếu có thể đã được phân công trước đó. Hãy làm mới danh sách.", "Lỗi",
-						JOptionPane.ERROR_MESSAGE);
+			try {
+				if (phanCongKyThuatVien(phieu.maPTN, daChon.maNV)) {
+					JOptionPane.showMessageDialog(this, "Đã phân công " + daChon.hoTen
+							+ " phụ trách phiếu " + phieu.maPTN + ".", "Thông báo",
+							JOptionPane.INFORMATION_MESSAGE);
+					dispose();
+					taiLaiDanhSach();
+				} else {
+					JOptionPane.showMessageDialog(this,
+							"Phân công thất bại! Phiếu có thể đã được phân công trước đó hoặc kỹ thuật viên không còn đủ điều kiện. Hãy làm mới danh sách.",
+							"Lỗi", JOptionPane.ERROR_MESSAGE);
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+				String thongBao = e.getMessage() == null ? e.toString() : e.getMessage();
+				JOptionPane.showMessageDialog(this, "Không thể phân công kỹ thuật viên: " + thongBao,
+						"Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
 			}
 		}
 	}
