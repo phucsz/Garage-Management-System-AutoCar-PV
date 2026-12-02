@@ -28,9 +28,10 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
+			new MucMenu(KEY_PHAN_CONG, "Phân công công việc", ICON_PHU_TUNG),
+			new MucMenu(KEY_YEU_CAU, "Yêu cầu xuất kho", ICON_PHU_TUNG),
 			new MucMenu(KEY_PHU_TUNG, "Quản Lý Phụ Tùng", ICON_PHU_TUNG),
 			new MucMenu(KEY_DICH_VU, "Quản Lý Dịch Vụ", ICON_DICH_VU),
-			new MucMenu(KEY_PHAN_CONG, "Phân công công việc", ICON_PHU_TUNG),
 			new MucMenu(KEY_NHAN_VIEN, "Nhân Viên", ICON_NHAN_VIEN),
 			new MucMenu(KEY_KHUYEN_MAI, "Khuyến Mãi", ICON_KHUYEN_MAI),
 			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
@@ -45,6 +46,7 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	private final PhanCongCongViecGUI phanCongGUI;
 	private final TraCuuPhieuNhapKhoGUI traCuuPhieuNhapGUI;
 	private final KhuyenMaiGUI khuyenMaiGUI;
+	private final DuyetYeuCauXuatKhoGUI yeuCauXuatKhoGUI;
 	
 
 	
@@ -70,6 +72,9 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		
 		phanCongGUI = new PhanCongCongViecGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_PHAN_CONG, phanCongGUI);
+		
+		yeuCauXuatKhoGUI = new DuyetYeuCauXuatKhoGUI(() -> hienThi(KEY_TRANG_CHU));
+		themCard(KEY_YEU_CAU, yeuCauXuatKhoGUI);
 		
 		dichVuGUI = new QuanLyDichVuGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_DICH_VU, dichVuGUI);

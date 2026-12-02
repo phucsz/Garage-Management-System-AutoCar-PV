@@ -70,6 +70,7 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 	public static final String KEY_PHU_TUNG = "phutung";
 	public static final String KEY_DICH_VU = "dichvu";
 	public static final String KEY_PHAN_CONG = "phancong";
+	public static final String KEY_YEU_CAU = "yeucau";
 	public static final String KEY_NHAN_VIEN = "nhanvien";
 	public static final String KEY_KHUYEN_MAI = "khuyenmai";
 

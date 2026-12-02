@@ -662,12 +662,30 @@ public class PhanCongCongViecGUI extends JPanel {
 				txtTimKT.setText("");
 				napKyThuat("");
 			});
-			JPanel hangTim = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 0));
+			btnTim.setMinimumSize(btnTim.getPreferredSize());
+			btnLamMoi.setMinimumSize(btnLamMoi.getPreferredSize());
+
+			JPanel nhomNutTim = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+			nhomNutTim.setOpaque(false);
+			nhomNutTim.add(btnTim);
+			nhomNutTim.add(btnLamMoi);
+
+			JPanel hangTim = new JPanel(new GridBagLayout());
 			hangTim.setOpaque(false);
 			hangTim.setAlignmentX(Component.LEFT_ALIGNMENT);
-			hangTim.add(labeled("Họ tên/Mã nhân viên phụ trách", txtTimKT));
-			hangTim.add(labeledFixed(" ", btnTim));
-			hangTim.add(labeledFixed(" ", btnLamMoi));
+			GridBagConstraints gbcTim = new GridBagConstraints();
+			gbcTim.gridx = 0;
+			gbcTim.gridy = 0;
+			gbcTim.weightx = 1;
+			gbcTim.fill = GridBagConstraints.HORIZONTAL;
+			gbcTim.anchor = GridBagConstraints.WEST;
+			hangTim.add(labeled("Họ tên/Mã nhân viên phụ trách", txtTimKT), gbcTim);
+			gbcTim.gridx = 1;
+			gbcTim.weightx = 0;
+			gbcTim.fill = GridBagConstraints.NONE;
+			gbcTim.anchor = GridBagConstraints.SOUTHWEST;
+			gbcTim.insets = new Insets(0, 14, 0, 0);
+			hangTim.add(nhomNutTim, gbcTim);
 			p.add(hangTim);
 			p.add(Box.createVerticalStrut(18));
 

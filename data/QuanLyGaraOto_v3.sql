@@ -69,7 +69,7 @@ CREATE TABLE NhaCungCap (
     tenNCC NVARCHAR(150) NOT NULL,
     diaChi NVARCHAR(255) NULL,
     email VARCHAR(100) NULL,
-    sdt VARCHAR(15) NULL
+    sdt VARCHAR(15) NOT NULL
 );
 GO
 --6

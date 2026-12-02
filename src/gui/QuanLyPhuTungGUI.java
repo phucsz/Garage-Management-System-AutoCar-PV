@@ -78,7 +78,7 @@ public class QuanLyPhuTungGUI extends JPanel {
 	// Ví dụ: "/images/icon_sua.png" hoặc chỉ "icon_sua.png" (tự hiểu là nằm trong /images/).
 	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_XEM, IMG_TIM_KIEM... nằm trong UITheme.)
 	// =====================================================================
-	private static final String ICON_SUA = ""; // TODO: nhập đường dẫn icon "Sửa" (cây bút)
+	private static final String ICON_SUA = "/images/icon_sua.png"; // TODO: nhập đường dẫn icon "Sửa" (cây bút)
 
 	// ====== Trạng thái tồn kho (tự tính) ======
 	private static final String TT_CON_HANG = "Còn hàng";

@@ -297,7 +297,6 @@ public class DangNhapGUI extends JFrame {
                 "Thông báo", JOptionPane.WARNING_MESSAGE);
         txtTenDangNhap.requestFocus();
         txtTenDangNhap.selectAll();
-        
     }
 
     private void styleInput(JTextField field) {
