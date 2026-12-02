@@ -30,6 +30,7 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
 			new MucMenu(KEY_PHU_TUNG, "Quản Lý Phụ Tùng", ICON_PHU_TUNG),
 			new MucMenu(KEY_DICH_VU, "Quản Lý Dịch Vụ", ICON_DICH_VU),
+			new MucMenu(KEY_PHAN_CONG, "Phân công công việc", ICON_PHU_TUNG),
 			new MucMenu(KEY_NHAN_VIEN, "Nhân Viên", ICON_NHAN_VIEN),
 			new MucMenu(KEY_KHUYEN_MAI, "Khuyến Mãi", ICON_KHUYEN_MAI),
 			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
@@ -41,6 +42,7 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	private final QuanLyPhuTungGUI phuTungGUI;
 	private final QuanLyDichVuGUI dichVuGUI;
 	private final NhapKhoGUI nhapKhoGUI;
+	private final PhanCongCongViecGUI phanCongGUI;
 	private final TraCuuPhieuNhapKhoGUI traCuuPhieuNhapGUI;
 	private final KhuyenMaiGUI khuyenMaiGUI;
 	
@@ -57,19 +59,22 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		        () -> hienThi(KEY_TRANG_CHU),                         // Trang chủ quản lý
 		        () -> hienThi(KEY_NHAP_KHO, KEY_PHU_TUNG),            // Nhập kho
 		        () -> hienThi(KEY_TRA_CUU_PHIEU_NHAP_KHO, KEY_PHU_TUNG)); // Tra cứu phiếu nhập kho
+		themCard(KEY_PHU_TUNG, phuTungGUI);
+		
 		nhapKhoGUI = new NhapKhoGUI(() -> hienThi(KEY_PHU_TUNG));       // nút "Quản lý kho"
 		traCuuPhieuNhapGUI = new TraCuuPhieuNhapKhoGUI(() -> hienThi(KEY_PHU_TUNG));
 		nhapKhoGUI.setNguoiLap(nv.getMaNV(), nv.getHoTenNV()); // người lập phiếu (xem lưu ý bên dưới)
-
-		themCard(KEY_PHU_TUNG, phuTungGUI);
+		
 		themCard(KEY_NHAP_KHO, nhapKhoGUI);
 		themCard(KEY_TRA_CUU_PHIEU_NHAP_KHO, traCuuPhieuNhapGUI);
 		
+		phanCongGUI = new PhanCongCongViecGUI(() -> hienThi(KEY_TRANG_CHU));
+		themCard(KEY_PHAN_CONG, phanCongGUI);
 		
-		dichVuGUI = new QuanLyDichVuGUI(null);
-		khuyenMaiGUI = new KhuyenMaiGUI(null);
-		themCard(KEY_PHU_TUNG, phuTungGUI);
+		dichVuGUI = new QuanLyDichVuGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_DICH_VU, dichVuGUI);
+		
+		khuyenMaiGUI = new KhuyenMaiGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_KHUYEN_MAI, khuyenMaiGUI);
 
 		hoanTat();
@@ -88,6 +93,9 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		}
 		if (KEY_KHUYEN_MAI.equals(key)) {
 			khuyenMaiGUI.refresh();
+		} 
+		if (KEY_PHAN_CONG.equals(key)) {
+		    phanCongGUI.refresh();
 		}
 	}
 

@@ -87,10 +87,10 @@ public class PhieuYeuCauXuatKhoDAO {
 			stmt.executeUpdate();
 		}
 
-		String sqlChiTiet = "INSERT INTO ChiTietYeuCauXuatKho (maYCXK, maLo, soLuongYeuCau) VALUES (?, ?, ?)";
+		String sqlChiTiet = "INSERT INTO ChiTietYeuCauXuatKho (maYCXK, maPhuTung, soLuongYeuCau) VALUES (?, ?, ?)";
 		try (PreparedStatement stmt = con.prepareStatement(sqlChiTiet)) {
 			for (PhanBoLo lo : phanBo) {
-				ChiTietYeuCauXuatKho chiTiet = new ChiTietYeuCauXuatKho(yeuCau, new LoPhuTung(lo.maLo), lo.soLuong);
+				ChiTietYeuCauXuatKho chiTiet = new ChiTietYeuCauXuatKho(yeuCau, maPhuTung, lo.soLuong);
 				stmt.setString(1, chiTiet.getPhieuYeuCauXuatKho().getMaYCXK());
 				stmt.setString(2, chiTiet.getLoPhuTung().getMaLo());
 				stmt.setInt(3, chiTiet.getSoLuongYeuCau());
