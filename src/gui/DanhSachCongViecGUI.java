@@ -295,17 +295,6 @@ public class DanhSachCongViecGUI extends JPanel {
 		return ds;
 	}
 
-	/**
-	 * Lập phiếu sửa chữa cho một PhieuTiepNhan đã phân công cho kỹ thuật viên. NÊN chạy trong MỘT transaction:
-	 *  1) INSERT PhieuSuaChua (trangThai = N'Đang sửa chữa', maPTN, maNVPhuTrach = maNV, mã dạng PSC + ddMMyyyy + stt)
-	 *  2) UPDATE PhieuTiepNhan SET trangThai = N'Đã lập phiếu sửa chữa' WHERE maPTN = ?
-	 * @return mã phiếu sửa chữa mới, hoặc null nếu thất bại
-	 */
-	private String lapPhieuSuaChua(String maPTN, String maNV) {
-		// TODO: return phieuSuaChuaDAO.lapTuPhieuTiepNhan(maPTN, maNV);
-		return null;
-	}
-
 	/** Gộp hai nguồn dữ liệu (PhieuSuaChua + PhieuTiepNhan) thành danh sách công việc của tuần. */
 	private ArrayList<CongViecRow> layCongViecTrongTuan(String maNV, String tuKhoa, LocalDate tuNgay,
 			LocalDate denNgay) throws SQLException {
@@ -787,29 +776,18 @@ public class DanhSachCongViecGUI extends JPanel {
 			if (moLapPhieuSuaChua != null) {
 				moLapPhieuSuaChua.accept(cv.maPhieu);
 			} else {
-				lapPhieuSuaChuaTuThe(cv);
+				lapPhieuSuaChuaTuThe();
 			}
 		} else {
 			xemChiTiet(cv);
 		}
 	}
 
-	/** Lập phiếu sửa chữa ngay trên màn hình này (khi không truyền callback moLapPhieuSuaChua). */
-	private void lapPhieuSuaChuaTuThe(CongViecRow cv) {
-		int c = JOptionPane.showConfirmDialog(this,
-				"Lập phiếu sửa chữa cho phiếu tiếp nhận " + cv.maPhieu + " (xe " + cv.bienSo + ")?",
-				"Lập phiếu sửa chữa", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-		if (c != JOptionPane.YES_OPTION) {
-			return;
-		}
-		String maPSC = lapPhieuSuaChua(cv.maPhieu, maNV);
-		if (maPSC != null) {
-			JOptionPane.showMessageDialog(this, "Đã lập phiếu sửa chữa " + maPSC + ".", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-			taiLaiTuan(); // thẻ vàng sẽ chuyển thành thẻ xanh dương
-		} else {
-			JOptionPane.showMessageDialog(this, "Lập phiếu sửa chữa thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
-		}
+	/** Hiển thị lý do cần chuyển tới màn hình lập phiếu đầy đủ. */
+	private void lapPhieuSuaChuaTuThe() {
+		JOptionPane.showMessageDialog(this,
+				"Chức năng lập phiếu sửa chữa cần được mở từ màn hình lập phiếu để nhập dịch vụ và phụ tùng.",
+				"Chưa kết nối màn hình", JOptionPane.WARNING_MESSAGE);
 	}
 
 	private void xemChiTiet(CongViecRow cv) {

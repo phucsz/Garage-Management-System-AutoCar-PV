@@ -12,7 +12,8 @@ import entity.DichVu;
 public class DichVuDAO {
 	public ArrayList<DichVu> getAll() throws SQLException {
 		ArrayList<DichVu> result = new ArrayList<>();
-		String sql = "SELECT * FROM DichVu";
+		String sql = "SELECT maDichVu, tenDichVu, loaiDichVu, donGiaHienTai, thueSuatVAT "
+				+ "FROM DichVu ORDER BY tenDichVu, maDichVu";
 		try (PreparedStatement stmt = connection().prepareStatement(sql); ResultSet rs = stmt.executeQuery()) {
 			while (rs.next()) {
 				result.add(new DichVu(rs.getString(1), rs.getString(2),

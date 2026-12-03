@@ -5,9 +5,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Locale;
 
 import connectDB.ConnectDB;
+import entity.ChiTietDichVu;
+import entity.ChiTietPhuTung;
 import entity.KhachHang;
 import entity.NhanVien;
 import entity.PhieuSuaChua;
@@ -15,6 +19,8 @@ import entity.PhieuTiepNhan;
 import entity.Xe;
 
 public class PhieuSuaChuaDAO {
+	private static final DateTimeFormatter FMT_MA = DateTimeFormatter.ofPattern("ddMMyyyy");
+
 	private Connection getConnection() throws SQLException {
 		Connection con = ConnectDB.getConnection();
 		if (con == null || con.isClosed()) {
@@ -22,6 +28,188 @@ public class PhieuSuaChuaDAO {
 			con = ConnectDB.getConnection();
 		}
 		return con;
+	}
+
+	public PhieuTiepNhan getThongTinPhieuTiepNhanChoLap(String maPTN, String maNV) throws SQLException {
+		String sql = "SELECT p.maPTN, p.ngayTiepNhan, p.yeuCauKhachHang, p.soKmDaDi, p.trangThai, "
+				+ "p.maNVLapPhieu, p.maNVKyThuatPhuTrach, p.ngayPhanCong, p.bienSoXe, p.maKH, "
+				+ "kh.hoTenKH, kh.sdt, nv.hoTenNV AS tenNVKyThuat, "
+				+ "x.hangXe, x.loaiXe "
+				+ "FROM PhieuTiepNhan p "
+				+ "INNER JOIN KhachHang kh ON kh.maKH = p.maKH "
+				+ "INNER JOIN Xe x ON x.bienSoXe = p.bienSoXe "
+				+ "INNER JOIN NhanVien nv ON nv.maNV = p.maNVKyThuatPhuTrach "
+				+ "WHERE p.maPTN = ? AND p.maNVKyThuatPhuTrach = ? AND p.trangThai = ? "
+				+ "AND NOT EXISTS (SELECT 1 FROM PhieuSuaChua psc WHERE psc.maPTN = p.maPTN)";
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql)) {
+			stmt.setString(1, maPTN);
+			stmt.setString(2, maNV);
+			stmt.setNString(3, "Đã phân công");
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (!rs.next()) {
+					return null;
+				}
+				KhachHang khachHang = new KhachHang(rs.getString("maKH"));
+				khachHang.setHoTenKH(rs.getString("hoTenKH"));
+				khachHang.setSdt(rs.getString("sdt"));
+				Xe xe = new Xe(rs.getString("bienSoXe"));
+				xe.setHangXe(rs.getString("hangXe"));
+				xe.setLoaiXe(rs.getString("loaiXe"));
+				NhanVien kyThuatVien = new NhanVien(rs.getString("maNVKyThuatPhuTrach"));
+				kyThuatVien.setHoTenNV(rs.getString("tenNVKyThuat"));
+				java.sql.Timestamp ngayPhanCong = rs.getTimestamp("ngayPhanCong");
+				return new PhieuTiepNhan(rs.getString("maPTN"),
+						rs.getTimestamp("ngayTiepNhan").toLocalDateTime(),
+						rs.getString("yeuCauKhachHang"), rs.getDouble("soKmDaDi"), rs.getString("trangThai"),
+						new NhanVien(rs.getString("maNVLapPhieu")), kyThuatVien,
+						ngayPhanCong == null ? null : ngayPhanCong.toLocalDateTime(), xe, khachHang,
+						new ArrayList<>());
+			}
+		}
+	}
+
+	public int getSoThuTuLonNhatTrongNgay(LocalDate ngay) throws SQLException {
+		String prefix = "PSC" + ngay.format(FMT_MA);
+		int max = 0;
+		try (PreparedStatement stmt = getConnection().prepareStatement(
+				"SELECT maPSC FROM PhieuSuaChua WHERE maPSC LIKE ?")) {
+			stmt.setString(1, prefix + "%");
+			try (ResultSet rs = stmt.executeQuery()) {
+				while (rs.next()) {
+					String maPSC = rs.getString("maPSC");
+					if (maPSC != null && maPSC.startsWith(prefix)) {
+						String suffix = maPSC.substring(prefix.length());
+						if (suffix.matches("\\d+")) {
+							try {
+								max = Math.max(max, Integer.parseInt(suffix));
+							} catch (NumberFormatException e) {
+								throw new SQLException("Mã phiếu sửa chữa vượt quá giới hạn số thứ tự hỗ trợ: "
+										+ maPSC, e);
+							}
+						}
+					}
+				}
+			}
+		}
+		return max;
+	}
+
+	public boolean lapPhieuSuaChua(PhieuSuaChua phieu) throws SQLException {
+		Connection con = getConnection();
+		boolean autoCommit = con.getAutoCommit();
+		try {
+			con.setAutoCommit(false);
+			String maPTN = phieu.getPhieuTiepNhan().getMaPTN();
+			String maNV = phieu.getNhanVienPhuTrach().getMaNV();
+			try (PreparedStatement stmt = con.prepareStatement(
+					"SELECT 1 FROM PhieuTiepNhan WITH (UPDLOCK, HOLDLOCK) "
+							+ "WHERE maPTN = ? AND maNVKyThuatPhuTrach = ? AND trangThai = ? "
+							+ "AND NOT EXISTS (SELECT 1 FROM PhieuSuaChua WHERE maPTN = ?)")) {
+				stmt.setString(1, maPTN);
+				stmt.setString(2, maNV);
+				stmt.setNString(3, "Đã phân công");
+				stmt.setString(4, maPTN);
+				try (ResultSet rs = stmt.executeQuery()) {
+					if (!rs.next()) {
+						throw new SQLException("Phiếu tiếp nhận không còn chờ lập hoặc không được giao cho kỹ thuật viên này.");
+					}
+				}
+			}
+
+			String prefix = "PSC" + LocalDate.now().format(FMT_MA);
+			int max = 0;
+			try (PreparedStatement stmt = con.prepareStatement(
+					"SELECT maPSC FROM PhieuSuaChua WITH (UPDLOCK, HOLDLOCK) WHERE maPSC LIKE ?")) {
+				stmt.setString(1, prefix + "%");
+				try (ResultSet rs = stmt.executeQuery()) {
+					while (rs.next()) {
+						String existing = rs.getString("maPSC");
+						if (existing == null || !existing.startsWith(prefix)) {
+							continue;
+						}
+						String suffix = existing.substring(prefix.length());
+						if (suffix.matches("\\d+")) {
+							try {
+								max = Math.max(max, Integer.parseInt(suffix));
+							} catch (NumberFormatException e) {
+								throw new SQLException("Mã phiếu sửa chữa vượt quá giới hạn số thứ tự hỗ trợ: "
+										+ existing, e);
+							}
+						}
+					}
+				}
+			}
+			String maPSCExpected = prefix + String.format(Locale.ROOT, "%03d", max + 1);
+			if (!maPSCExpected.equals(phieu.getMaPSC())) {
+				throw new SQLException("Mã phiếu sửa chữa vừa thay đổi. Hãy tải lại màn hình và thử lại.");
+			}
+
+			try (PreparedStatement stmt = con.prepareStatement(
+					"INSERT INTO PhieuSuaChua (maPSC, trangThai, maPTN, maNVPhuTrach) VALUES (?, ?, ?, ?)")) {
+				stmt.setString(1, phieu.getMaPSC());
+				stmt.setNString(2, "Đang sửa chữa");
+				stmt.setString(3, maPTN);
+				stmt.setString(4, maNV);
+				if (stmt.executeUpdate() != 1) {
+					throw new SQLException("Không thể tạo phiếu sửa chữa.");
+				}
+			}
+
+			String sqlDichVu = "INSERT INTO ChiTietDichVu "
+					+ "(maPSC, maDichVu, soLuong, donGia, thueSuatVAT, trangThai) "
+					+ "VALUES (?, ?, ?, ?, ?, ?)";
+			try (PreparedStatement stmt = con.prepareStatement(sqlDichVu)) {
+				for (ChiTietDichVu ct : phieu.getChiTietDichVu()) {
+					stmt.setString(1, phieu.getMaPSC());
+					stmt.setString(2, ct.getDichVu().getMaDichVu());
+					stmt.setInt(3, ct.getSoLuong());
+					stmt.setDouble(4, ct.getDonGia());
+					stmt.setDouble(5, ct.getThueSuatVAT());
+					stmt.setNString(6, "Chưa thực hiện");
+					stmt.addBatch();
+				}
+				stmt.executeBatch();
+			}
+
+			String sqlPhuTung = "INSERT INTO ChiTietPhuTung "
+					+ "(maPSC, maPhuTung, soLuongDuKien, donGia, thueSuatVAT, soLuongDaDung, soLuongCapPhat) "
+					+ "VALUES (?, ?, ?, ?, ?, 0, 0)";
+			try (PreparedStatement stmt = con.prepareStatement(sqlPhuTung)) {
+				for (ChiTietPhuTung ct : phieu.getChiTietPhuTung()) {
+					stmt.setString(1, phieu.getMaPSC());
+					stmt.setString(2, ct.getPhuTung().getMaPhuTung());
+					stmt.setInt(3, ct.getSoLuong());
+					stmt.setDouble(4, ct.getDonGia());
+					stmt.setDouble(5, ct.getThueSuatVAT());
+					stmt.addBatch();
+				}
+				stmt.executeBatch();
+			}
+
+			try (PreparedStatement stmt = con.prepareStatement(
+					"UPDATE PhieuTiepNhan SET trangThai = ? "
+							+ "WHERE maPTN = ? AND maNVKyThuatPhuTrach = ? AND trangThai = ?")) {
+				stmt.setNString(1, "Đã lập phiếu sửa chữa");
+				stmt.setString(2, maPTN);
+				stmt.setString(3, maNV);
+				stmt.setNString(4, "Đã phân công");
+				if (stmt.executeUpdate() != 1) {
+					throw new SQLException("Không thể cập nhật trạng thái phiếu tiếp nhận.");
+				}
+			}
+
+			con.commit();
+			return true;
+		} catch (SQLException | RuntimeException e) {
+			try {
+				con.rollback();
+			} catch (SQLException rollbackError) {
+				e.addSuppressed(rollbackError);
+			}
+			throw e;
+		} finally {
+			con.setAutoCommit(autoCommit);
+		}
 	}
 
 	public String getMaPSCDangPhuTrach(String maNV) throws SQLException {

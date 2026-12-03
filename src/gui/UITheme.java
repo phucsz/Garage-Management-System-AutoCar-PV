@@ -68,6 +68,7 @@ public final class UITheme {
 
 	public static final String IMG_TIM_KIEM = IMG_DIR + "icon_timKiem.png"; // 16 x 16
 	public static final String IMG_THEM = IMG_DIR + "icon_them.png";
+	public static final String IMG_THEM_XANH = IMG_DIR + "icon_plus_xanh.png";
 	public static final String IMG_QUAY_LAI = IMG_DIR + "icon_quayLai.png";
 	public static final String IMG_LUU = IMG_DIR + "icon_luu.png";
 	public static final String IMG_LICH = IMG_DIR + "icon_lich.png";

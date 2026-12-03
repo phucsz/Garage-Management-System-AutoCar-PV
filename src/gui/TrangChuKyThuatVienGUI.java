@@ -66,7 +66,7 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
     private static final MucMenu[] MENU = {
         new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
         new MucMenu(KEY_DS_CONG_VIEC, "Danh Sách Công Việc", ICON_DS_CONG_VIEC),
-        new MucMenu(KEY_SUA_CHUA, "Lập Phiếu Sửa Chữa", ICON_SUA_CHUA),
+        //new MucMenu(KEY_SUA_CHUA, "Lập Phiếu Sửa Chữa", ICON_SUA_CHUA),
         //new MucMenu(KEY_CONG_VIEC_PHU_TRACH, "Công Việc Phụ Trách", ICON_CONG_VIEC_PHU_TRACH),
         new MucMenu(KEY_YEU_CAU_XUAT_KHO, "Yêu Cầu Xuất Kho", ICON_YEU_CAU_XUAT_KHO),
         new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO)
@@ -76,13 +76,14 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
     // 4. THÔNG TIN KỸ THUẬT VIÊN
     // =========================================================
 
-    private String tenKyThuatVien = "Hoàng Phúc";
+    private String tenKyThuatVien;
     private String vaiTro = "Kỹ thuật viên";
-    private String ngaySinh = "15/09/2006";
-    private String gioiTinh = "Nam";
+    private String ngaySinh;
+    private String gioiTinh;
     
     private final DanhSachCongViecGUI danhSachGUI;
     private final TheoDoiCongViecGUI theoDoiGUI;
+    private final LapPhieuSuaChuaGUI lapPhieuGUI;
 
     // =========================================================
     // 5. THÀNH PHẦN GIAO DIỆN
@@ -106,18 +107,24 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         themCard(KEY_TRANG_CHU, taoTrangChu());
         
         theoDoiGUI = new TheoDoiCongViecGUI(() -> hienThi(KEY_DS_CONG_VIEC)); // nút "Danh sách công việc"
+        lapPhieuGUI = new LapPhieuSuaChuaGUI(() -> hienThi(KEY_DS_CONG_VIEC));
         danhSachGUI = new DanhSachCongViecGUI(
                 () -> hienThi(KEY_TRANG_CHU),            // nút "Trang chủ kỹ thuật viên"
                 maPhieu -> {                             // nút "Theo dõi công việc"
                     theoDoiGUI.napCongViec(maPhieu);
                     hienThi(KEY_THEO_DOI_CONG_VIEC, KEY_CONG_VIEC_PHU_TRACH);
                 },
-                null);                                   // nút "Lập phiếu sửa chữa" (chưa có màn hình đích)
+                maPTN -> {
+                    lapPhieuGUI.napPhieuTiepNhan(maPTN);
+                    hienThi(KEY_SUA_CHUA);
+                });
         danhSachGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
         theoDoiGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
+        lapPhieuGUI.setKyThuatVien(nv.getMaNV());
 
         themCard(KEY_DS_CONG_VIEC, danhSachGUI);
         themCard(KEY_THEO_DOI_CONG_VIEC, theoDoiGUI);
+        themCard(KEY_SUA_CHUA, lapPhieuGUI);
         
         
         
@@ -138,6 +145,9 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         }
         if (KEY_THEO_DOI_CONG_VIEC.equals(key)) {
             theoDoiGUI.refresh();
+        }
+        if (KEY_SUA_CHUA.equals(key)) {
+            lapPhieuGUI.refresh();
         }
     }
 
