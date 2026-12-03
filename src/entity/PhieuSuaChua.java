@@ -44,26 +44,11 @@ public class PhieuSuaChua {
 	public void setPhieuTiepNhan(PhieuTiepNhan phieuTiepNhan) { this.phieuTiepNhan = phieuTiepNhan; }
 	public NhanVien getNhanVienPhuTrach() { return nhanVienPhuTrach; }
 	public void setNhanVienPhuTrach(NhanVien nhanVienPhuTrach) { this.nhanVienPhuTrach = nhanVienPhuTrach; }
-
-
+	public ArrayList<ChiTietPhuTung> getChiTietPhuTung() {return chiTietPhuTung;}
+	public void setChiTietPhuTung(ArrayList<ChiTietPhuTung> chiTietPhuTung) {this.chiTietPhuTung = chiTietPhuTung;}
+	public ArrayList<ChiTietDichVu> getChiTietDichVu() {return chiTietDichVu;}
+	public void setChiTietDichVu(ArrayList<ChiTietDichVu> chiTietDichVu) {this.chiTietDichVu = chiTietDichVu;}
 	
-
-	public ArrayList<ChiTietPhuTung> getChiTietPhuTung() {
-		return chiTietPhuTung;
-	}
-
-	public void setChiTietPhuTung(ArrayList<ChiTietPhuTung> chiTietPhuTung) {
-		this.chiTietPhuTung = chiTietPhuTung;
-	}
-
-	public ArrayList<ChiTietDichVu> getChiTietDichVu() {
-		return chiTietDichVu;
-	}
-
-	public void setChiTietDichVu(ArrayList<ChiTietDichVu> chiTietDichVu) {
-		this.chiTietDichVu = chiTietDichVu;
-	}
-
 	public double getTongTienDichVu() {
 		if (chiTietDichVu == null) {
 			return 0;
@@ -71,7 +56,7 @@ public class PhieuSuaChua {
 		double tong = 0;
 		for (ChiTietDichVu chiTiet : chiTietDichVu) {
 			if (chiTiet != null) {
-				tong += Math.max(0, chiTiet.getSoLuong()) * Math.max(0, chiTiet.getDonGia());
+				tong += chiTiet.tinhThanhTien();
 			}
 		}
 		return tong;
@@ -84,9 +69,24 @@ public class PhieuSuaChua {
 		double tong = 0;
 		for (ChiTietPhuTung chiTiet : chiTietPhuTung) {
 			if (chiTiet != null) {
-				tong += Math.max(0, chiTiet.getSoLuong()) * Math.max(0, chiTiet.getDonGia());
+				tong += chiTiet.tinhThanhTienDuKien();
 			}
 		}
 		return tong;
+	}
+	
+	public double getTongTienTruocThue() {
+		return getTongTienPhuTung() + getTongTienDichVu();
+	}
+	public double getTongTienThue() {
+		if (chiTietDichVu == null || chiTietPhuTung == null) return 0;
+		int tongThue = 0;
+		for (ChiTietDichVu ctdv : chiTietDichVu) tongThue += ctdv.tinhTienThueVAT(); 
+		for (ChiTietPhuTung ctpt : chiTietPhuTung) tongThue += ctpt.tinhTienThueVATDuKien();
+		return tongThue;
+	}
+	
+	public double getTongTienSauThue() {
+		return getTongTienTruocThue() + getTongTienThue();
 	}
 }

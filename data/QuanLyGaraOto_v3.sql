@@ -286,6 +286,7 @@ CREATE TABLE HoaDon (
     maNVThuNgan VARCHAR(50) NOT NULL,
     maKH VARCHAR(50) NOT NULL,
     maChuongTrinh VARCHAR(50) NULL,
+    ngayThanhToan Date null,
     CONSTRAINT FK_HoaDon_PhieuSuaChua FOREIGN KEY (maPSC)
         REFERENCES PhieuSuaChua(maPSC),
     CONSTRAINT FK_HoaDon_NhanVien FOREIGN KEY (maNVThuNgan)

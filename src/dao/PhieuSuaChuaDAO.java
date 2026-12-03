@@ -178,7 +178,7 @@ public class PhieuSuaChuaDAO {
 				for (ChiTietPhuTung ct : phieu.getChiTietPhuTung()) {
 					stmt.setString(1, phieu.getMaPSC());
 					stmt.setString(2, ct.getPhuTung().getMaPhuTung());
-					stmt.setInt(3, ct.getSoLuong());
+					stmt.setInt(3, ct.getSoLuongDuKien());
 					stmt.setDouble(4, ct.getDonGia());
 					stmt.setDouble(5, ct.getThueSuatVAT());
 					stmt.addBatch();

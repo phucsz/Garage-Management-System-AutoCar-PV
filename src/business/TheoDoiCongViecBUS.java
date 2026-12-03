@@ -2,18 +2,22 @@ package business;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 import connectDB.ConnectDB;
 import dao.ChiTietDichVuDAO;
 import dao.ChiTietPhuTungDAO;
+import dao.ChiTietYeuCauXuatKhoDAO;
 import dao.PhieuSuaChuaDAO;
 import dao.PhieuYeuCauXuatKhoDAO;
 import dao.PhuTungDAO;
 import entity.ChiTietDichVu;
 import entity.ChiTietPhuTung;
+import entity.ChiTietYeuCauXuatKho;
 import entity.DichVu;
 import entity.PhieuSuaChua;
+import entity.PhieuYeuCauXuatKho;
 import entity.PhuTung;
 
 public class TheoDoiCongViecBUS {
@@ -24,6 +28,7 @@ public class TheoDoiCongViecBUS {
 	private final PhieuSuaChuaDAO phieuSuaChuaDAO = new PhieuSuaChuaDAO();
 	private final ChiTietDichVuDAO chiTietDichVuDAO = new ChiTietDichVuDAO();
 	private final ChiTietPhuTungDAO chiTietPhuTungDAO = new ChiTietPhuTungDAO();
+	private final ChiTietYeuCauXuatKhoDAO chiTietYeuCauXuatKhoDAO = new ChiTietYeuCauXuatKhoDAO();
 	private final PhuTungDAO phuTungDAO = new PhuTungDAO();
 	private final PhieuYeuCauXuatKhoDAO yeuCauXuatKhoDAO = new PhieuYeuCauXuatKhoDAO();
 
@@ -47,6 +52,18 @@ public class TheoDoiCongViecBUS {
 		return phuTungDAO.getAll();
 	}
 
+	public int themPhuTungPhatSinh(String maPSC, String maNV, String maPhuTung, int soLuong)
+			throws SQLException {
+		if (maPSC == null || maPSC.trim().isEmpty() || maNV == null || maNV.trim().isEmpty()
+				|| maPhuTung == null || maPhuTung.trim().isEmpty() || soLuong <= 0) {
+			throw new SQLException("Thông tin phụ tùng phát sinh không hợp lệ.");
+		}
+		return trongTransaction(con -> {
+			phieuSuaChuaDAO.kiemTraDangSua(con, maPSC, maNV);
+			return chiTietPhuTungDAO.themPhuTungPhatSinh(con, maPSC, maPhuTung, soLuong);
+		});
+	}
+
 	public boolean luuTienDo(String maPSC, String maNV, List<ChiTietDichVu> dichVu,
 			List<ChiTietPhuTung> phuTung) throws SQLException {
 		return trongTransaction(con -> {
@@ -67,13 +84,47 @@ public class TheoDoiCongViecBUS {
 		});
 	}
 
-	public boolean lapYeuCauXuatKho(String maPSC, String maNV, List<ChiTietDichVu> dichVu,
+	public String getMaYeuCauXuatKhoMoi() throws SQLException {
+		return yeuCauXuatKhoDAO.getMaYCXKMoi(connection());
+	}
+
+	public String lapYeuCauXuatKho(String maPSC, String maNV, String ghiChu,
 			List<ChiTietPhuTung> phuTung) throws SQLException {
+		if (maPSC == null || maPSC.trim().isEmpty() || maNV == null || maNV.trim().isEmpty()
+				|| phuTung == null) {
+			throw new SQLException("Thông tin yêu cầu xuất kho không hợp lệ.");
+		}
+		if (ghiChu != null && ghiChu.trim().length() > 500) {
+			throw new SQLException("Ghi chú không được vượt quá 500 ký tự.");
+		}
+		List<ChiTietPhuTung> canYeuCau = new ArrayList<>();
+		for (ChiTietPhuTung ct : phuTung) {
+			if (ct == null || ct.getPhuTung() == null || ct.getPhuTung().getMaPhuTung() == null
+					|| ct.getSoLuongDuKien() <= 0 || ct.getSoLuongCapPhat() < 0
+					|| ct.getSoLuongCapPhat() > ct.getSoLuongDuKien()) {
+				throw new SQLException("Thông tin số lượng phụ tùng yêu cầu không hợp lệ.");
+			}
+			if (ct.getSoLuongDuKien() > ct.getSoLuongCapPhat()) {
+				canYeuCau.add(ct);
+			}
+		}
+		if (canYeuCau.isEmpty()) {
+			throw new SQLException("Không có phụ tùng nào cần yêu cầu xuất kho.");
+		}
+		String ghiChuLuu = ghiChu == null || ghiChu.trim().isEmpty() ? null : ghiChu.trim();
 		return trongTransaction(con -> {
 			phieuSuaChuaDAO.kiemTraDangSua(con, maPSC, maNV);
-			luuChiTiet(con, maPSC, dichVu, phuTung);
-			yeuCauXuatKhoDAO.lap(con, maPSC, maNV, phuTung);
-			return true;
+			String maYCXK = yeuCauXuatKhoDAO.getMaYCXKMoi(con);
+			PhieuYeuCauXuatKho yeuCau = new PhieuYeuCauXuatKho(maYCXK);
+			yeuCauXuatKhoDAO.them(con, maYCXK, maPSC, maNV, ghiChuLuu);
+			List<ChiTietYeuCauXuatKho> chiTiet = new ArrayList<>();
+			for (ChiTietPhuTung ct : canYeuCau) {
+				int soLuongYeuCau = ct.getSoLuongDuKien() - ct.getSoLuongCapPhat();
+				chiTiet.add(new ChiTietYeuCauXuatKho(yeuCau, new PhuTung(ct.getPhuTung().getMaPhuTung()),
+						soLuongYeuCau));
+			}
+			chiTietYeuCauXuatKhoDAO.them(con, maYCXK, chiTiet);
+			return maYCXK;
 		});
 	}
 

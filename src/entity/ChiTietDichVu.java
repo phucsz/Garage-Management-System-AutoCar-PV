@@ -42,35 +42,18 @@ public class ChiTietDichVu {
 	public void setDonGia(double donGia) { this.donGia = donGia; }
 	public String getGhiChu() { return ghiChu; }
 	public void setGhiChu(String ghiChu) { this.ghiChu = ghiChu; }
-
-	public double getThueSuatVAT() {
-		return thueSuatVAT;
+	public double getThueSuatVAT() {return thueSuatVAT;}
+	public void setThueSuatVAT(double thueSuatVAT) {this.thueSuatVAT = thueSuatVAT;}
+	public LocalDateTime getThoiGianCapNhat() {	return thoiGianCapNhat;	}
+	public void setThoiGianCapNhat(LocalDateTime thoiGianCapNhat) {this.thoiGianCapNhat = thoiGianCapNhat;}
+	public String getTrangThai() {return trangThai;}
+	public void setTrangThai(String trangThai) {this.trangThai = trangThai;	}
+	
+	public double tinhThanhTien() {
+		return soLuong * donGia;
 	}
-
-	public void setThueSuatVAT(double thueSuatVAT) {
-		this.thueSuatVAT = thueSuatVAT;
-	}
-
-	public LocalDateTime getThoiGianCapNhat() {
-		return thoiGianCapNhat;
-	}
-
-	public void setThoiGianCapNhat(LocalDateTime thoiGianCapNhat) {
-		this.thoiGianCapNhat = thoiGianCapNhat;
-	}
-
-	public String getTrangThai() {
-		return trangThai;
-	}
-
-	public void setTrangThai(String trangThai) {
-		this.trangThai = trangThai;
-	}
-
-	@Override
-	public String toString() {
-		return String.format("%s %s %s %s %s",
-				phieuSuaChua == null ? null : phieuSuaChua.getMaPSC(),
-				dichVu == null ? null : dichVu.getMaDichVu(), soLuong, donGia, ghiChu);
+	
+	public double tinhTienThueVAT() {
+	    return tinhThanhTien() * thueSuatVAT / 100;
 	}
 }

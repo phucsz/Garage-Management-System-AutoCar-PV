@@ -23,6 +23,7 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -56,6 +57,16 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
 
+import business.DuyetYeuCauXuatKhoBUS;
+import entity.ChiTietYeuCauXuatKho;
+import entity.LoPhuTung;
+import entity.NhanVien;
+import entity.PhieuSuaChua;
+import entity.PhieuTiepNhan;
+import entity.PhieuYeuCauXuatKho;
+import entity.PhuTung;
+import entity.Xe;
+
 /**
  * Màn hình DUYỆT YÊU CẦU XUẤT KHO của Quản lý (JPanel) - nhúng vào CardLayout của TrangChuQuanLyGUI.
  *
@@ -78,9 +89,9 @@ import javax.swing.table.TableCellRenderer;
  *    cột đánh giá hiện "Đã cấp phát".
  *
  * Ánh xạ CSDL (QuanLyGaraOto_v3): PhieuYeuCauXuatKho (trangThai, ngayYeuCau, ngayDuyet, maNVYeuCau, maNVDuyet, maPSC),
- * ChiTietYeuCauXuatKho (maYCXK, maLo, soLuongYeuCau), LoPhuTung (soLuongTon), PhuTung, PhieuSuaChua, NhanVien.
+ * ChiTietYeuCauXuatKho (maYCXK, maPhuTung, soLuongYeuCau), LoPhuTung (soLuongTon), PhuTung, PhieuSuaChua, NhanVien.
  *
- * KHÔNG có dữ liệu mẫu. Các hàm "TODO" (DAO): timYeuCau, layChiTietYeuCau, duyetYeuCau.
+ * Dữ liệu và thao tác duyệt được xử lý qua DuyetYeuCauXuatKhoBUS.
  */
 public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -90,8 +101,8 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	// Ví dụ: "/images/icon_xacNhan.png" hoặc chỉ "icon_xacNhan.png" (tự hiểu là nằm trong /images/).
 	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_TIM_KIEM... nằm trong UITheme.)
 	// =====================================================================
-	private static final String ICON_XAC_NHAN = ""; // TODO: icon dấu tích ở nút "Duyệt xuất kho"
-	private static final String ICON_DONG = ""; // TODO: icon dấu X ở nút "Đóng"
+	private static final String ICON_XAC_NHAN = "/images/icon_check.png";
+	private static final String ICON_DONG = "/images/icon_dong.png";
 
 	// ====== Giá trị cột PhieuYeuCauXuatKho.trangThai trong CSDL ======
 	public static final String TT_CHO_DUYET = "Chờ duyệt";
@@ -121,7 +132,7 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	private static final Color DO_DANH_GIA = new Color(230, 20, 20);
 	private static final Color CAM_DANH_GIA = new Color(224, 112, 0);
 
-	/** Một phiếu yêu cầu xuất kho. TODO: có thể thay bằng entity.PhieuYeuCauXuatKho (JOIN PhieuSuaChua, NhanVien...). */
+	/** Thông tin phiếu yêu cầu dùng để hiển thị trong bảng và popup. */
 	private static class YeuCauRow {
 		final String maYCXK, maPSC, bienSo, maNVYeuCau, tenNVYeuCau, ghiChu, trangThai;
 		final LocalDateTime ngayYeuCau;
@@ -150,7 +161,7 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 		}
 	}
 
-	/** Một dòng chi tiết yêu cầu (một lô phụ tùng được yêu cầu xuất). */
+	/** Một dòng phụ tùng yêu cầu kèm tổng tồn khả dụng và danh sách lô còn hạn. */
 	private static class ChiTietRow {
 		final String maLo, maPhuTung, tenPhuTung, donViTinh;
 		final int soLuongYeuCau, soLuongTon; // soLuongTon: tồn hiện tại của lô
@@ -169,9 +180,9 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	private final Runnable quayVeTrangChu;
 	private final List<YeuCauRow> dsYeuCau = new ArrayList<>();
 	private int trang = 1;
-	private boolean dangNap = false;
 	private String maNVDuyet = "";
 	private String hoTenNVDuyet = "";
+	private final DuyetYeuCauXuatKhoBUS duyetBUS = new DuyetYeuCauXuatKhoBUS();
 
 	// ---- Tra cứu ----
 	private Input txtMaYeuCau, txtKyThuat;
@@ -229,63 +240,61 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	 * trống (Tất cả ngày) và chỉ hiển thị các phiếu đang chờ duyệt.
 	 */
 	public void refresh() {
-		dangNap = true;
 		txtMaYeuCau.setText("");
 		txtKyThuat.setText("");
 		dtNgay.setNgay(null);
 		cboTrangThai.setSelectedIndex(0); // "Chờ duyệt"
-		dangNap = false;
 		taiLaiDanhSach();
 	}
 
-	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA CÁC HÀM TRONG KHỐI NÀY
-	// =====================================================================
+	private void baoLoiCSDL(String hanhDong, SQLException e) {
+		JOptionPane.showMessageDialog(this, hanhDong + ":\n" + e.getMessage(), "Lỗi cơ sở dữ liệu",
+				JOptionPane.ERROR_MESSAGE);
+	}
 
-	/**
-	 * Tìm các phiếu yêu cầu xuất kho theo bộ lọc.
-	 * Điều kiện gợi ý:
-	 *   PhieuYeuCauXuatKho.trangThai = trangThai   (N'Chờ duyệt' hoặc N'Đã duyệt')
-	 *   AND (maYeuCau rỗng OR maYCXK LIKE %maYeuCau% OR maPSC LIKE %maYeuCau%)
-	 *   AND (kyThuat rỗng OR hoTenNV LIKE %kyThuat% OR maNV LIKE %kyThuat%)   -- nhân viên yêu cầu (maNVYeuCau)
-	 *   AND (ngay = null OR CAST(ngayYeuCau AS DATE) = ngay)
-	 * JOIN PhieuSuaChua (maPSC) -> PhieuTiepNhan (maPTN) -> bienSoXe; JOIN NhanVien (maNVYeuCau) -> hoTenNV;
-	 * LEFT JOIN NhanVien (maNVDuyet) -> hoTenNV (chỉ có với phiếu đã duyệt). ORDER BY ngayYeuCau.
-	 * @param ngay ngày yêu cầu cần lọc, null = mọi ngày
-	 * TODO: ds.add(new YeuCauRow(maYCXK, maPSC, bienSoXe, maNVYeuCau, hoTenNVYeuCau, ngayYeuCau, trangThai, ghiChu,
-	 * maNVDuyet, hoTenNVDuyet, ngayDuyet)).
-	 */
-	private List<YeuCauRow> timYeuCau(String maYeuCau, String kyThuat, LocalDate ngay, String trangThai) {
+	private List<YeuCauRow> timYeuCau(String maYeuCau, String kyThuat, LocalDate ngay, String trangThai)
+			throws SQLException {
 		List<YeuCauRow> ds = new ArrayList<>();
-		// TODO: ds.add(new YeuCauRow(...));
+		for (PhieuYeuCauXuatKho yc : duyetBUS.timYeuCau(maYeuCau, kyThuat, ngay, trangThai)) {
+			PhieuSuaChua psc = yc.getPhieuSuaChua();
+			PhieuTiepNhan ptn = psc == null ? null : psc.getPhieuTiepNhan();
+			Xe xe = ptn == null ? null : ptn.getXe();
+			NhanVien nvYeuCau = yc.getNhanVienYeuCau();
+			NhanVien nvDuyet = yc.getNhanVienDuyet();
+			ds.add(new YeuCauRow(yc.getMaYCXK(), psc == null ? "" : psc.getMaPSC(),
+					xe == null ? "" : xe.getBienSoXe(),
+					nvYeuCau == null ? "" : nvYeuCau.getMaNV(),
+					nvYeuCau == null ? "" : nvYeuCau.getHoTenNV(),
+					yc.getNgayYeuCau(), yc.getTrangThai(), yc.getGhiChu(),
+					nvDuyet == null ? null : nvDuyet.getMaNV(),
+					nvDuyet == null ? null : nvDuyet.getHoTenNV(), yc.getNgayDuyet()));
+		}
 		return ds;
 	}
 
-	/**
-	 * Lấy chi tiết một phiếu yêu cầu: mỗi dòng ChiTietYeuCauXuatKho là một lô phụ tùng.
-	 * Gợi ý: ChiTietYeuCauXuatKho ct JOIN LoPhuTung lo ON ct.maLo = lo.maLo JOIN PhuTung pt ON lo.maPhuTung = pt.maPhuTung
-	 *        WHERE ct.maYCXK = ?  ->  maLo, maPhuTung, tenPhuTung, donViTinh, soLuongYeuCau, lo.soLuongTon.
-	 * TODO: ds.add(new ChiTietRow(maLo, maPhuTung, tenPhuTung, donViTinh, soLuongYeuCau, soLuongTon)).
-	 */
-	private List<ChiTietRow> layChiTietYeuCau(String maYCXK) {
+	private List<ChiTietRow> layChiTietYeuCau(String maYCXK) throws SQLException {
 		List<ChiTietRow> ds = new ArrayList<>();
-		// TODO: ds.add(new ChiTietRow(...));
+		for (ChiTietYeuCauXuatKho ct : duyetBUS.layChiTietYeuCau(maYCXK)) {
+			PhuTung pt = ct.getLoPhuTung();
+			StringBuilder moTaLo = new StringBuilder();
+			int soLuongTon = 0;
+			if (pt.getLoPhuTung() != null) {
+				for (LoPhuTung lo : pt.getLoPhuTung()) {
+					if (moTaLo.length() > 0) {
+						moTaLo.append(" • ");
+					}
+					moTaLo.append(lo.getMaLo()).append(" (").append(lo.getSoLuongTon()).append(")");
+					soLuongTon += lo.getSoLuongTon();
+				}
+			}
+			ds.add(new ChiTietRow(moTaLo.toString(), pt.getMaPhuTung(), pt.getTenPhuTung(),
+					pt.getDonViTinh(), ct.getSoLuongYeuCau(), soLuongTon));
+		}
 		return ds;
 	}
 
-	/**
-	 * Duyệt phiếu yêu cầu xuất kho. PHẢI chạy trong MỘT transaction:
-	 *  1) UPDATE PhieuYeuCauXuatKho SET trangThai = N'Đã duyệt', ngayDuyet = GETDATE(), maNVDuyet = ?
-	 *     WHERE maYCXK = ? AND trangThai = N'Chờ duyệt'   (kiểm tra số dòng bị ảnh hưởng = 1)
-	 *  2) Với mỗi ChiTietYeuCauXuatKho: UPDATE LoPhuTung SET soLuongTon = soLuongTon - soLuongYeuCau
-	 *     WHERE maLo = ? AND soLuongTon >= soLuongYeuCau   (không đủ tồn -> rollback)
-	 *  3) Với mỗi dòng: UPDATE ChiTietPhuTung SET soLuongCapPhat = soLuongCapPhat + soLuongYeuCau
-	 *     WHERE maPSC = (maPSC của phiếu yêu cầu) AND maPhuTung = (phụ tùng của lô)
-	 * @return true nếu duyệt thành công
-	 */
-	private boolean duyetYeuCau(String maYCXK, String maNVDuyet) {
-		// TODO: return phieuYeuCauXuatKhoDAO.duyet(maYCXK, maNVDuyet);
-		return false;
+	private boolean duyetYeuCau(String maYCXK, String maNVDuyet) throws SQLException {
+		return duyetBUS.duyetYeuCau(maYCXK, maNVDuyet);
 	}
 
 	// =====================================================================
@@ -351,11 +360,6 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 		btnLamMoi.addActionListener(e -> refresh());
 		txtMaYeuCau.addActionListener(e -> taiLaiDanhSach());
 		txtKyThuat.addActionListener(e -> taiLaiDanhSach());
-		cboTrangThai.addActionListener(e -> {
-			if (!dangNap) {
-				taiLaiDanhSach();
-			}
-		});
 
 		// Hàng 1: 3 ô
 		JPanel hang1 = new JPanel(new GridBagLayout());
@@ -428,7 +432,11 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 			public void mouseClicked(MouseEvent e) {
 				YeuCauRow yc = yeuCauTaiDiem(e);
 				if (yc != null) {
-					new HopThoaiChiTiet(yc, yc.daDuyet()).setVisible(true);
+					try {
+						new HopThoaiChiTiet(yc, yc.daDuyet(), layChiTietYeuCau(yc.maYCXK)).setVisible(true);
+					} catch (SQLException ex) {
+						baoLoiCSDL("Không thể tải chi tiết yêu cầu xuất kho", ex);
+					}
 				}
 			}
 		});
@@ -507,8 +515,13 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	// =====================================================================
 	private void taiLaiDanhSach() {
 		String trangThai = (String) cboTrangThai.getSelectedItem();
-		List<YeuCauRow> ds = timYeuCau(txtMaYeuCau.getText().trim(), txtKyThuat.getText().trim(), dtNgay.getNgay(),
-				trangThai);
+		List<YeuCauRow> ds = new ArrayList<>();
+		try {
+			ds = timYeuCau(txtMaYeuCau.getText().trim(), txtKyThuat.getText().trim(), dtNgay.getNgay(),
+					trangThai);
+		} catch (SQLException e) {
+			baoLoiCSDL("Không thể tải danh sách yêu cầu xuất kho", e);
+		}
 		dsYeuCau.clear();
 		if (ds != null) {
 			dsYeuCau.addAll(ds);
@@ -559,15 +572,12 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 	// =====================================================================
 	// ĐÁNH GIÁ TỒN KHO
 	// =====================================================================
-	/**
-	 * Đánh giá một dòng chi tiết: tồn = 0 -> hết kho; tồn >= yêu cầu -> đủ cấp phát; còn lại -> không đủ.
-	 * (Sửa điều kiện "tồn >= yêu cầu" thành "tồn > yêu cầu" nếu bạn muốn đúng như mô tả gốc.)
-	 */
+	/** Đánh giá tồn kho còn hạn theo phụ tùng; tồn bằng số lượng yêu cầu vẫn đủ để cấp phát. */
 	private static String danhGia(ChiTietRow c, boolean daDuyet) {
 		if (daDuyet) {
 			return DG_DA_CAP;
 		}
-		if (c.soLuongTon <= 0) {
+		if (c.soLuongTon == 0) {
 			return DG_HET;
 		}
 		if (c.soLuongTon >= c.soLuongYeuCau) {
@@ -586,16 +596,12 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 		private final boolean chiXem;
 		private final List<ChiTietRow> dsCT = new ArrayList<>();
 
-		HopThoaiChiTiet(YeuCauRow yc, boolean chiXem) {
+		HopThoaiChiTiet(YeuCauRow yc, boolean chiXem, List<ChiTietRow> chiTiet) {
 			super(SwingUtilities.getWindowAncestor(DuyetYeuCauXuatKhoGUI.this), "Chi tiết yêu cầu xuất kho",
 					Dialog.ModalityType.APPLICATION_MODAL);
 			this.yc = yc;
 			this.chiXem = chiXem;
-
-			List<ChiTietRow> ds = layChiTietYeuCau(yc.maYCXK);
-			if (ds != null) {
-				dsCT.addAll(ds);
-			}
+			dsCT.addAll(chiTiet);
 
 			JPanel root = new JPanel(new BorderLayout());
 			root.setBackground(Color.WHITE);
@@ -752,7 +758,7 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 			}
 			StringBuilder thieu = new StringBuilder();
 			for (ChiTietRow c : dsCT) {
-				if (c.soLuongTon < c.soLuongYeuCau) {
+				if (!DG_DU.equals(danhGia(c, false))) {
 					thieu.append("\n • ").append(c.maPhuTung).append(" - ").append(c.tenPhuTung).append(": cần ")
 							.append(c.soLuongYeuCau).append(", tồn ").append(c.soLuongTon);
 				}
@@ -768,7 +774,15 @@ public class DuyetYeuCauXuatKhoGUI extends JPanel {
 			if (c != JOptionPane.YES_OPTION) {
 				return;
 			}
-			if (duyetYeuCau(yc.maYCXK, maNVDuyet)) {
+			boolean daDuyetThanhCong;
+			try {
+				daDuyetThanhCong = duyetYeuCau(yc.maYCXK, maNVDuyet);
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this, "Duyệt xuất kho thất bại: " + ex.getMessage(),
+						"Duyệt xuất kho", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+			if (daDuyetThanhCong) {
 				JOptionPane.showMessageDialog(this, "Đã duyệt xuất kho phiếu " + yc.maYCXK
 						+ (hoTenNVDuyet.isEmpty() ? "" : " (người duyệt: " + hoTenNVDuyet + ")") + ".", "Thông báo",
 						JOptionPane.INFORMATION_MESSAGE);

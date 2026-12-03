@@ -74,6 +74,7 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		themCard(KEY_PHAN_CONG, phanCongGUI);
 		
 		yeuCauXuatKhoGUI = new DuyetYeuCauXuatKhoGUI(() -> hienThi(KEY_TRANG_CHU));
+		yeuCauXuatKhoGUI.setNguoiDuyet(nv.getMaNV(), nv.getHoTenNV());
 		themCard(KEY_YEU_CAU, yeuCauXuatKhoGUI);
 		
 		dichVuGUI = new QuanLyDichVuGUI(() -> hienThi(KEY_TRANG_CHU));
@@ -101,6 +102,9 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		} 
 		if (KEY_PHAN_CONG.equals(key)) {
 		    phanCongGUI.refresh();
+		}
+		if (KEY_YEU_CAU.equals(key)) {
+			yeuCauXuatKhoGUI.refresh();
 		}
 	}
 

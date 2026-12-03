@@ -113,11 +113,63 @@ public class ChiTietPhuTungDAO {
         return ds;
     }
 
+    public int themPhuTungPhatSinh(Connection con, String maPSC, String maPhuTung, int soLuong)
+            throws SQLException {
+        if (con == null || maPSC == null || maPhuTung == null || soLuong <= 0) {
+            throw new SQLException("Thông tin phụ tùng phát sinh không hợp lệ.");
+        }
+
+        Integer soLuongDuKienHienTai = null;
+        try (PreparedStatement stmt = con.prepareStatement(
+                "SELECT soLuongDuKien FROM ChiTietPhuTung WITH (UPDLOCK, HOLDLOCK) "
+                        + "WHERE maPSC = ? AND maPhuTung = ?")) {
+            stmt.setString(1, maPSC);
+            stmt.setString(2, maPhuTung);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    soLuongDuKienHienTai = rs.getInt("soLuongDuKien");
+                }
+            }
+        }
+
+        if (soLuongDuKienHienTai != null) {
+            if (soLuongDuKienHienTai > Integer.MAX_VALUE - soLuong) {
+                throw new SQLException("Tổng số lượng dự kiến vượt quá giới hạn cho phép.");
+            }
+            int soLuongDuKienMoi = soLuongDuKienHienTai + soLuong;
+            try (PreparedStatement stmt = con.prepareStatement(
+                    "UPDATE ChiTietPhuTung SET soLuongDuKien = ? "
+                            + "WHERE maPSC = ? AND maPhuTung = ?")) {
+                stmt.setInt(1, soLuongDuKienMoi);
+                stmt.setString(2, maPSC);
+                stmt.setString(3, maPhuTung);
+                if (stmt.executeUpdate() != 1) {
+                    throw new SQLException("Không thể cập nhật số lượng phụ tùng " + maPhuTung + ".");
+                }
+            }
+            return soLuongDuKienMoi;
+        }
+
+        String sqlThem = "INSERT INTO ChiTietPhuTung "
+                + "(maPSC, maPhuTung, soLuongDuKien, donGia, thueSuatVAT, soLuongDaDung, soLuongCapPhat) "
+                + "SELECT ?, maPhuTung, ?, donGiaHienTai, thueSuatVAT, 0, 0 "
+                + "FROM PhuTung WHERE maPhuTung = ?";
+        try (PreparedStatement stmt = con.prepareStatement(sqlThem)) {
+            stmt.setString(1, maPSC);
+            stmt.setInt(2, soLuong);
+            stmt.setString(3, maPhuTung);
+            if (stmt.executeUpdate() != 1) {
+                throw new SQLException("Không tìm thấy phụ tùng " + maPhuTung + ".");
+            }
+        }
+        return soLuong;
+    }
+
     public void capNhatTienDo(Connection con, String maPSC, List<ChiTietPhuTung> phuTung)
             throws SQLException {
         for (ChiTietPhuTung ct : phuTung) {
             String maPhuTung = ct.getPhuTung() == null ? null : ct.getPhuTung().getMaPhuTung();
-            if (maPhuTung == null || maPhuTung.trim().isEmpty() || ct.getSoLuong() <= 0
+            if (maPhuTung == null || maPhuTung.trim().isEmpty() || ct.getSoLuongDuKien() <= 0
                     || ct.getSoLuongDaDung() < 0 || ct.getSoLuongCapPhat() < 0
                     || ct.getSoLuongDaDung() > ct.getSoLuongCapPhat()) {
                 throw new SQLException("Dữ liệu phụ tùng không hợp lệ.");
@@ -139,7 +191,7 @@ public class ChiTietPhuTungDAO {
             }
 
             if (capPhatTrongCSDL != null) {
-                if (ct.getSoLuong() != duKienTrongCSDL || ct.getSoLuongCapPhat() != capPhatTrongCSDL) {
+                if (ct.getSoLuongDuKien() != duKienTrongCSDL || ct.getSoLuongCapPhat() != capPhatTrongCSDL) {
                     throw new SQLException("Dữ liệu phụ tùng " + maPhuTung
                             + " đã thay đổi. Hãy tải lại phiếu trước khi lưu.");
                 }
@@ -163,7 +215,7 @@ public class ChiTietPhuTungDAO {
                         + "FROM PhuTung WHERE maPhuTung = ?";
                 try (PreparedStatement stmt = con.prepareStatement(sqlThem)) {
                     stmt.setString(1, maPSC);
-                    stmt.setInt(2, ct.getSoLuong());
+                    stmt.setInt(2, ct.getSoLuongDuKien());
                     stmt.setString(3, maPhuTung);
                     if (stmt.executeUpdate() != 1) {
                         throw new SQLException("Không tìm thấy phụ tùng " + maPhuTung + ".");

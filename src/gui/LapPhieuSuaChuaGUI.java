@@ -399,6 +399,9 @@ public class LapPhieuSuaChuaGUI extends JPanel {
 	// TIÊU ĐỀ TRANG
 	// =====================================================================
 	private JPanel taoTieuDeTrang() {
+		JPanel header = new JPanel(new BorderLayout());
+		header.setOpaque(false);
+
 		JPanel tieuDe = new JPanel();
 		tieuDe.setOpaque(false);
 		tieuDe.setLayout(new BoxLayout(tieuDe, BoxLayout.Y_AXIS));
@@ -410,7 +413,20 @@ public class LapPhieuSuaChuaGUI extends JPanel {
 		lblSub.setForeground(TEXT_MUTED);
 		tieuDe.add(lblTitle);
 		tieuDe.add(lblSub);
-		return tieuDe;
+		header.add(tieuDe, BorderLayout.WEST);
+
+		ActionButton btnQuayLai = new ActionButton("Danh sách công việc", ActionButton.KIEU_VIEN_XANH,
+				IMG_QUAY_LAI);
+		btnQuayLai.addActionListener(e -> {
+			if (quayVeDanhSach != null) {
+				quayVeDanhSach.run();
+			}
+		});
+		JPanel wrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+		wrap.setOpaque(false);
+		wrap.add(btnQuayLai);
+		header.add(wrap, BorderLayout.EAST);
+		return header;
 	}
 
 	private static void themDong(JPanel p, Component c, int y, int duoi) {
@@ -540,7 +556,7 @@ public class LapPhieuSuaChuaGUI extends JPanel {
 
 	/** Chân thẻ bảng: nút "+ Thêm ..." bên trái, dòng tổng tiền in đậm bên phải. */
 	private JPanel taoChanThe(String nhanNut, JLabel lblTong, java.awt.event.ActionListener hanhDong) {
-		ActionButton btn = new ActionButton(nhanNut, ActionButton.KIEU_VIEN_XANH, IMG_THEM_XANH);
+		ActionButton btn = new ActionButton(nhanNut, ActionButton.KIEU_VIEN_XANH, "/images/icon_plus_xanh.png");
 		btn.addActionListener(hanhDong);
 		lblTong.setFont(FONT_SECTION);
 		lblTong.setForeground(TITLE);

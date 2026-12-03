@@ -1,6 +1,7 @@
 package entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 public class HoaDon {
 	private String maHoaDon;
@@ -11,6 +12,7 @@ public class HoaDon {
 	private NhanVien nhanVienThuNgan;
 	private KhachHang khachHang;
 	private ChuongTrinhKhuyenMai chuongTrinhKhuyenMai;
+	private LocalDateTime ngayThanhToan;
 
 	public HoaDon() {
 	}
@@ -21,7 +23,7 @@ public class HoaDon {
 
 	public HoaDon(String maHoaDon, LocalDateTime ngayLap, String hinhThucThanhToan, String trangThai,
 			PhieuSuaChua phieuSuaChua, NhanVien nhanVienThuNgan, KhachHang khachHang,
-			ChuongTrinhKhuyenMai chuongTrinhKhuyenMai) {
+			ChuongTrinhKhuyenMai chuongTrinhKhuyenMai, LocalDateTime ngayThanhToan) {
 		this.maHoaDon = maHoaDon;
 		this.ngayLap = ngayLap;
 		this.hinhThucThanhToan = hinhThucThanhToan;
@@ -30,57 +32,27 @@ public class HoaDon {
 		this.nhanVienThuNgan = nhanVienThuNgan;
 		this.khachHang = khachHang;
 		this.chuongTrinhKhuyenMai = chuongTrinhKhuyenMai;
+		this.ngayThanhToan = ngayThanhToan;
 	}
 
-	public String getMaHoaDon() { 
-		return maHoaDon; 
-	}
-	public void setMaHoaDon(String maHoaDon) { 
-		this.maHoaDon = maHoaDon; 
-	}
-	public LocalDateTime getNgayLap() { 
-		return ngayLap; 
-	}
-	public void setNgayLap(LocalDateTime ngayLap) { 
-		this.ngayLap = ngayLap; 
-	}
-	public String getHinhThucThanhToan() { 
-		return hinhThucThanhToan; 
-	}
-	public void setHinhThucThanhToan(String hinhThucThanhToan) { 
-		this.hinhThucThanhToan = hinhThucThanhToan; 
-	}
-	public String getTrangThai() { 
-		return trangThai; 
-	}
-	public void setTrangThai(String trangThai) { 
-		this.trangThai = trangThai; 
-	}
-	public PhieuSuaChua getPhieuSuaChua() { 
-		return phieuSuaChua; 
-	}
-	public void setPhieuSuaChua(PhieuSuaChua phieuSuaChua) { 
-		this.phieuSuaChua = phieuSuaChua; 
-	}
-	public NhanVien getNhanVienThuNgan() { 
-		return nhanVienThuNgan; 
-	}
-	public void setNhanVienThuNgan(NhanVien nhanVienThuNgan) { 
-		this.nhanVienThuNgan = nhanVienThuNgan; 
-	}
-	public KhachHang getKhachHang() { 
-		return khachHang; 
-	}
-	public void setKhachHang(KhachHang khachHang) { 
-		this.khachHang = khachHang; 
-	}
-	public ChuongTrinhKhuyenMai getChuongTrinhKhuyenMai() { 
-		return chuongTrinhKhuyenMai; 
-	}
-	public void setChuongTrinhKhuyenMai(ChuongTrinhKhuyenMai chuongTrinhKhuyenMai) {
-		this.chuongTrinhKhuyenMai = chuongTrinhKhuyenMai;
-	}
-	
+	public String getMaHoaDon() {return maHoaDon;}
+	public void setMaHoaDon(String maHoaDon) {this.maHoaDon = maHoaDon;	}
+	public LocalDateTime getNgayLap() { return ngayLap;	}
+	public void setNgayLap(LocalDateTime ngayLap) { this.ngayLap = ngayLap;	}
+	public String getHinhThucThanhToan() { 	return hinhThucThanhToan;	}
+	public void setHinhThucThanhToan(String hinhThucThanhToan) { this.hinhThucThanhToan = hinhThucThanhToan;}
+	public String getTrangThai() { return trangThai;}
+	public void setTrangThai(String trangThai) { this.trangThai = trangThai;}
+	public PhieuSuaChua getPhieuSuaChua() { return phieuSuaChua;}
+	public void setPhieuSuaChua(PhieuSuaChua phieuSuaChua) { this.phieuSuaChua = phieuSuaChua;}
+	public NhanVien getNhanVienThuNgan() { return nhanVienThuNgan;}
+	public void setNhanVienThuNgan(NhanVien nhanVienThuNgan) { this.nhanVienThuNgan = nhanVienThuNgan;}
+	public KhachHang getKhachHang() { return khachHang;	}
+	public void setKhachHang(KhachHang khachHang) { this.khachHang = khachHang;	}
+	public ChuongTrinhKhuyenMai getChuongTrinhKhuyenMai() { return chuongTrinhKhuyenMai;}
+	public void setChuongTrinhKhuyenMai(ChuongTrinhKhuyenMai chuongTrinhKhuyenMai) {this.chuongTrinhKhuyenMai = chuongTrinhKhuyenMai;}
+	public LocalDateTime getNgayThanhToan() {return ngayThanhToan;}
+	public void setNgayThanhToan(LocalDateTime ngayThanhToan) {this.ngayThanhToan = ngayThanhToan;}
 
 	public double getTienGiamGia() {
 		return chuongTrinhKhuyenMai == null ? 0 : chuongTrinhKhuyenMai.getGiaTriKhuyenMai();
@@ -90,7 +62,7 @@ public class HoaDon {
 		if (chuongTrinhKhuyenMai == null) {
 			return 0;
 		}
-		double tongTienTruocGiam = getTongTienTruocGiam();
+		double tongTienTruocGiam = tinhTongTienTruocGiam();
 		if ("Phần trăm".equalsIgnoreCase(chuongTrinhKhuyenMai.getLoaiKhuyenMai())) {
 			return tongTienTruocGiam * Math.max(0, getTienGiamGia()) / 100;
 		}
@@ -98,15 +70,23 @@ public class HoaDon {
 	}
 
 	public double getTongTienThanhToan() {
-		return Math.max(0, getTongTienTruocGiam() - getSoTienGiamGia());
+		return Math.max(0, tinhTongTienTruocGiam() - getSoTienGiamGia());
 	}
 
-	private double getTongTienTruocGiam() {
+	private double tinhTongTienTruocGiam() {
 		if (phieuSuaChua == null) {
 			return 0;
 		}
-		return Math.max(0, phieuSuaChua.getTongTienDichVu())
-				+ Math.max(0, phieuSuaChua.getTongTienPhuTung());
+		double tongTien=0;
+		ArrayList<ChiTietDichVu> ctdv = phieuSuaChua.getChiTietDichVu();
+		for (ChiTietDichVu dv : ctdv) {
+			tongTien += dv.tinhThanhTien();
+		}
+		ArrayList<ChiTietPhuTung> ctpt = phieuSuaChua.getChiTietPhuTung();
+		for (ChiTietPhuTung pt : ctpt) {
+			tongTien += pt.tinhThanhTien();
+		}
+		return tongTien;
 	}
 
 }

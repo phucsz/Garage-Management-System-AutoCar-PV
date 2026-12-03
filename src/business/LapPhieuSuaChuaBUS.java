@@ -81,7 +81,7 @@ public class LapPhieuSuaChuaBUS {
 			if (ct == null || ct.getPhuTung() == null || ct.getPhuTung().getMaPhuTung() == null
 					|| ct.getPhuTung().getMaPhuTung().trim().isEmpty()
 					|| !maPhuTungDaCo.add(ct.getPhuTung().getMaPhuTung())
-					|| ct.getSoLuong() <= 0 || !Double.isFinite(ct.getDonGia()) || ct.getDonGia() < 0
+					|| ct.getSoLuongDuKien() <= 0 || !Double.isFinite(ct.getDonGia()) || ct.getDonGia() < 0
 					|| !Double.isFinite(ct.getThueSuatVAT()) || ct.getThueSuatVAT() < 0
 					|| ct.getThueSuatVAT() > 100) {
 				throw new IllegalArgumentException("Dữ liệu phụ tùng không hợp lệ.");
