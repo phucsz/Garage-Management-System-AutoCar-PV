@@ -283,7 +283,7 @@ CREATE TABLE HoaDon (
     hinhThucThanhToan NVARCHAR(50) NULL,
     trangThai NVARCHAR(50) NOT NULL DEFAULT N'Chưa thanh toán',
     maPSC VARCHAR(50) NOT NULL UNIQUE,
-    maNVThuNgan VARCHAR(50) NOT NULL,
+    maNVThuNgan VARCHAR(50) NULL,
     maKH VARCHAR(50) NOT NULL,
     maChuongTrinh VARCHAR(50) NULL,
     ngayThanhToan Date null,
