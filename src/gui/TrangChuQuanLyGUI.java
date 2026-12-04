@@ -18,6 +18,8 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	// Để rỗng thì sẽ hiện khung viền nét đứt.
 	// =====================================================================
 	private static final String ICON_TRANG_CHU = IMG_TRANG_CHU;  
+	private static final String ICON_PHAN_CONG = "/images/icon_cvphuTrach.png";  
+	private static final String ICON_YEU_CAU = "/images/icon_yeuCauXuatKho.png";  
 	private static final String ICON_PHU_TUNG = IMG_PHU_TUNG; 
 	private static final String ICON_DICH_VU = IMG_DICH_VU; 
 	private static final String ICON_NHAN_VIEN = IMG_NHAN_VIEN; 
@@ -28,8 +30,8 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
-			new MucMenu(KEY_PHAN_CONG, "Phân công công việc", ICON_PHU_TUNG),
-			new MucMenu(KEY_YEU_CAU, "Yêu cầu xuất kho", ICON_PHU_TUNG),
+			new MucMenu(KEY_PHAN_CONG, "Phân công công việc", ICON_PHAN_CONG),
+			new MucMenu(KEY_YEU_CAU, "Yêu cầu xuất kho", ICON_YEU_CAU),
 			new MucMenu(KEY_PHU_TUNG, "Quản Lý Phụ Tùng", ICON_PHU_TUNG),
 			new MucMenu(KEY_DICH_VU, "Quản Lý Dịch Vụ", ICON_DICH_VU),
 			new MucMenu(KEY_NHAN_VIEN, "Nhân Viên", ICON_NHAN_VIEN),

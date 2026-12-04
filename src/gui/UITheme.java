@@ -51,7 +51,7 @@ public final class UITheme {
 	public static final String IMG_DIR = "/images/";
 
 	public static final String IMG_LOGO = IMG_DIR + "logo-3-primary.png"; // 200 x 36
-	public static final String IMG_AVATAR = IMG_DIR + "user.png"; // 38 x 38
+	public static final String IMG_AVATAR = IMG_DIR + "user_2.png"; // 38 x 38
 
 	public static final String IMG_TRANG_CHU = IMG_DIR + "icon_trangChu.png"; // 18 x 18
 	public static final String IMG_TIEP_NHAN = IMG_DIR + "icon_tiepNhan.png";

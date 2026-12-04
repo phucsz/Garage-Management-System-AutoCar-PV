@@ -3,6 +3,7 @@ package gui;
 import static gui.UITheme.*;
 
 import java.awt.BorderLayout;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -14,6 +15,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
@@ -21,15 +23,17 @@ import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.sql.SQLException;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -38,18 +42,28 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
 import javax.swing.border.MatteBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableCellRenderer;
+
+import business.TraCuuPhieuNhapKhoBUS;
+import entity.LoPhuTung;
+import entity.NhaCungCap;
+import entity.NhanVien;
+import entity.PhieuNhapKho;
+import entity.PhuTung;
 
 /**
  * Màn hình TRA CỨU PHIẾU NHẬP KHO (JPanel) - tương tự TraCuuPhieuTiepNhanGUI.
@@ -57,9 +71,6 @@ import javax.swing.table.TableCellRenderer;
  *
  * Mỗi lần màn hình được mở, gọi {@link #datLai()} để về trạng thái ban đầu: 0 kết quả.
  * Kết quả chỉ hiện sau khi người dùng bấm "Tra cứu" (hoặc Enter) theo bộ lọc ở thẻ "Thông tin tra cứu".
- *
- * KHÔNG có dữ liệu mẫu và chưa gắn với CSDL cụ thể (sẽ cập nhật theo CSDL mới).
- * Các hàm có "TODO": timKiemPhieuNhapKho, layChiTietPhieuNhap.
  */
 public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -81,7 +92,7 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	private static final Border O_BANG = new CompoundBorder(new MatteBorder(0, 0, 1, 0, new Color(236, 240, 245)),
 			new EmptyBorder(0, PAD_TRAI, 0, 8));
 
-	/** Một dòng phiếu nhập kho. TODO: có thể thay bằng entity.PhieuNhapKho (sau khi có CSDL mới). */
+	/** Một dòng phiếu nhập kho để hiển thị trong bảng. */
 	private static class PhieuNhapRow {
 		final String ma, maNV, tenNV, maNCC, tenNCC, ghiChu;
 		final LocalDate ngayNhap;
@@ -116,12 +127,14 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	}
 
 	private final Runnable quayVeQuanLyKho;
+	private final TraCuuPhieuNhapKhoBUS bus = new TraCuuPhieuNhapKhoBUS();
 	private final List<PhieuNhapRow> dsKetQua = new ArrayList<>();
 	private int trang = 1;
 	private boolean daTraCuu = false;
 
 	// ---- Bộ lọc ----
-	private Input txtMaPhieu, txtTuNgay, txtDenNgay, txtMaNV, txtMaNCC;
+	private Input txtMaPhieu, txtMaNV, txtMaNCC;
+	private NgayChonField txtTuNgay, txtDenNgay;
 
 	// ---- Kết quả ----
 	private Pill lblKetQua;
@@ -162,12 +175,11 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 
 	/** Đưa màn hình về trạng thái ban đầu: xóa bộ lọc, 0 kết quả. Gọi mỗi khi mở màn hình này. */
 	public void datLai() {
-		LocalDate homNay = LocalDate.now();
 		txtMaPhieu.setText("");
 		txtMaNV.setText("");
 		txtMaNCC.setText("");
-		txtTuNgay.setText(homNay.minusDays(30).format(FMT_NGAY));
-		txtDenNgay.setText(homNay.format(FMT_NGAY));
+		txtTuNgay.setNgay(null);
+		txtDenNgay.setNgay(null);
 
 		dsKetQua.clear();
 		daTraCuu = false;
@@ -176,10 +188,6 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		hienThiTrang();
 	}
 
-	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA CÁC HÀM TRONG KHỐI NÀY
-	// =====================================================================
-
 	/**
 	 * Tìm phiếu nhập kho theo bộ lọc. Tham số rỗng / null nghĩa là KHÔNG lọc theo tiêu chí đó.
 	 * @param maPNK     mã phiếu cần tìm ("" = không lọc), nên tìm gần đúng: LIKE %...%
@@ -187,23 +195,33 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	 * @param denNgay   chỉ lấy phiếu có ngayNhap <= denNgay, tính đến hết ngày (null = không lọc)
 	 * @param maNVLap   mã nhân viên lập ("" = không lọc)
 	 * @param maNCC     mã nhà cung cấp ("" = không lọc)
-	 * TODO: gọi DAO (lấy kèm tên nhân viên lập, tên nhà cung cấp) rồi đổi mỗi dòng thành
-	 * new PhieuNhapRow(maPhieu, ngayNhap, maNV, tenNV, maNCC, tenNCC, ghiChu, tongTien).
 	 */
 	private List<PhieuNhapRow> timKiemPhieuNhapKho(String maPNK, LocalDate tuNgay, LocalDate denNgay, String maNVLap,
-			String maNCC) {
+			String maNCC) throws SQLException {
 		List<PhieuNhapRow> ds = new ArrayList<>();
-		// TODO: ds.add(new PhieuNhapRow(...));
+		for (PhieuNhapKho phieu : bus.timKiemPhieuNhapKho(maPNK, tuNgay, denNgay, maNVLap, maNCC)) {
+			NhanVien nhanVien = phieu.getNhanVienLapPhieu();
+			NhaCungCap nhaCungCap = phieu.getNhaCungCap();
+			ds.add(new PhieuNhapRow(phieu.getMaPNK(), phieu.getNgayNhap(),
+					nhanVien == null ? "" : nhanVien.getMaNV(),
+					nhanVien == null ? "" : nhanVien.getHoTenNV(),
+					nhaCungCap == null ? "" : nhaCungCap.getMaNCC(),
+					nhaCungCap == null ? "" : nhaCungCap.getTenNCC(),
+					phieu.getGhiChu(), phieu.tinhTongTienNhapKho()));
+		}
 		return ds;
 	}
 
 	/**
 	 * Lấy chi tiết của một phiếu (kèm tên phụ tùng, đơn vị tính).
-	 * TODO: gọi DAO rồi ds.add(new ChiTietRow(maPhuTung, tenPhuTung, donViTinh, soLuong, donGiaNhap)).
 	 */
-	private List<ChiTietRow> layChiTietPhieuNhap(String maPNK) {
+	private List<ChiTietRow> layChiTietPhieuNhap(String maPNK) throws SQLException {
 		List<ChiTietRow> ds = new ArrayList<>();
-		// TODO: ds.add(new ChiTietRow(...));
+		for (LoPhuTung lo : bus.layChiTietPhieuNhap(maPNK)) {
+			PhuTung phuTung = lo.getPhuTung();
+			ds.add(new ChiTietRow(phuTung.getMaPhuTung(), phuTung.getTenPhuTung(), phuTung.getDonViTinh(),
+					lo.getSoLuongNhap(), lo.getDonGiaNhap()));
+		}
 		return ds;
 	}
 
@@ -262,10 +280,10 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		txtMaPhieu = new Input("Nhập mã phiếu nhập kho", false);
 		txtMaNV = new Input("Nhập mã nhân viên lập", false);
 		txtMaNCC = new Input("Nhập mã nhà cung cấp", false);
-		txtTuNgay = new Input("dd/MM/yyyy", false);
-		txtTuNgay.themIconBenPhai(IMG_LICH, null);
-		txtDenNgay = new Input("dd/MM/yyyy", false);
-		txtDenNgay.themIconBenPhai(IMG_LICH, null);
+		txtTuNgay = new NgayChonField();
+		txtDenNgay = new NgayChonField();
+		txtTuNgay.setPreferredSize(new Dimension(244, 36));
+		txtDenNgay.setPreferredSize(new Dimension(244, 36));
 
 		ActionButton btnTraCuu = new ActionButton("Tra cứu", ActionButton.KIEU_CHINH, IMG_TIM_KIEM);
 		ActionButton btnDatLai = new ActionButton("Đặt lại", ActionButton.KIEU_VIEN_XANH, IMG_DAT_LAI);
@@ -274,8 +292,6 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		txtMaPhieu.addActionListener(e -> traCuu());
 		txtMaNV.addActionListener(e -> traCuu());
 		txtMaNCC.addActionListener(e -> traCuu());
-		txtTuNgay.addActionListener(e -> traCuu());
-		txtDenNgay.addActionListener(e -> traCuu());
 
 		// Lưới 6 cột: hàng 1 gồm 3 ô, hàng 2 gồm 2 ô ngày và cụm nút căn phải (mỗi mục chiếm 2 cột)
 		JPanel luoi = new JPanel(new GridBagLayout());
@@ -462,32 +478,21 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	// NGHIỆP VỤ TRA CỨU
 	// =====================================================================
 	private void traCuu() {
-		LocalDate tu = null;
-		LocalDate den = null;
-
-		String sTu = txtTuNgay.getText().trim();
-		if (!sTu.isEmpty()) {
-			tu = parseNgay(sTu);
-			if (tu == null) {
-				baoLoi("Ngày bắt đầu không hợp lệ (định dạng dd/MM/yyyy)!", txtTuNgay);
-				return;
-			}
-		}
-		String sDen = txtDenNgay.getText().trim();
-		if (!sDen.isEmpty()) {
-			den = parseNgay(sDen);
-			if (den == null) {
-				baoLoi("Ngày kết thúc không hợp lệ (định dạng dd/MM/yyyy)!", txtDenNgay);
-				return;
-			}
-		}
+		LocalDate tu = txtTuNgay.getNgay();
+		LocalDate den = txtDenNgay.getNgay();
 		if (tu != null && den != null && tu.isAfter(den)) {
 			baoLoi("Ngày bắt đầu không được sau ngày kết thúc!", txtTuNgay);
 			return;
 		}
 
-		List<PhieuNhapRow> ds = timKiemPhieuNhapKho(txtMaPhieu.getText().trim(), tu, den, txtMaNV.getText().trim(),
-				txtMaNCC.getText().trim());
+		List<PhieuNhapRow> ds;
+		try {
+			ds = timKiemPhieuNhapKho(txtMaPhieu.getText().trim(), tu, den, txtMaNV.getText().trim(),
+					txtMaNCC.getText().trim());
+		} catch (SQLException e) {
+			baoLoi("Không thể tra cứu phiếu nhập kho: " + e.getMessage(), txtMaPhieu);
+			return;
+		}
 		dsKetQua.clear();
 		if (ds != null) {
 			dsKetQua.addAll(ds);
@@ -536,7 +541,14 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 	// =====================================================================
 	/** Hiện hộp thoại chi tiết phiếu: thông tin chung + bảng các phụ tùng đã nhập. */
 	private void xem(PhieuNhapRow p) {
-		List<ChiTietRow> ct = layChiTietPhieuNhap(p.ma);
+		List<ChiTietRow> ct;
+		try {
+			ct = layChiTietPhieuNhap(p.ma);
+		} catch (SQLException e) {
+			JOptionPane.showMessageDialog(this, "Không thể tải chi tiết phiếu nhập kho:\n" + e.getMessage(),
+					"Lỗi cơ sở dữ liệu", JOptionPane.ERROR_MESSAGE);
+			return;
+		}
 
 		Window cha = SwingUtilities.getWindowAncestor(this);
 		JDialog dlg = new JDialog(cha, "Chi tiết phiếu nhập kho " + p.ma, Dialog.ModalityType.APPLICATION_MODAL);
@@ -627,14 +639,6 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 				JOptionPane.INFORMATION_MESSAGE);
 	}
 
-	private static LocalDate parseNgay(String s) {
-		try {
-			return LocalDate.parse(s.trim(), FMT_NGAY);
-		} catch (DateTimeParseException ex) {
-			return null;
-		}
-	}
-
 	private void baoLoi(String msg, Component focus) {
 		JOptionPane.showMessageDialog(this, msg, "Thông báo", JOptionPane.WARNING_MESSAGE);
 		focus.requestFocusInWindow();
@@ -690,6 +694,195 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 
 	private static Color mauNen(boolean chon, int row) {
 		return chon ? ROW_SELECTED : (row % 2 == 1 ? ROW_ALT : Color.WHITE);
+	}
+
+	private static class NgayChonField extends Input {
+		private static final long serialVersionUID = 1L;
+		private LocalDate ngay;
+
+		NgayChonField() {
+			super("Tất cả ngày", false);
+			setEditable(false);
+			setFocusable(false);
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			setBorder(new EmptyBorder(0, 12, 0, 36));
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mousePressed(MouseEvent e) {
+					hienLich();
+				}
+			});
+		}
+
+		LocalDate getNgay() {
+			return ngay;
+		}
+
+		void setNgay(LocalDate d) {
+			ngay = d;
+			setText(d == null ? "" : d.format(FMT_NGAY));
+		}
+
+		private void hienLich() {
+			JPopupMenu popup = new JPopupMenu();
+			popup.setBorder(new LineBorder(BORDER));
+			popup.add(new LichPanel(ngay == null ? LocalDate.now() : ngay, ngay, d -> {
+				setNgay(d);
+				popup.setVisible(false);
+			}));
+			popup.show(this, 0, getHeight() + 2);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			super.paintComponent(g);
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(TEXT_DARK);
+			g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			int cx = getWidth() - 22;
+			int cy = getHeight() / 2;
+			g2.drawLine(cx - 4, cy - 2, cx, cy + 2);
+			g2.drawLine(cx, cy + 2, cx + 4, cy - 2);
+			g2.dispose();
+		}
+	}
+
+	private static class LichPanel extends JPanel {
+		private static final long serialVersionUID = 1L;
+		private YearMonth thang;
+		private final LocalDate dangChon;
+		private final Consumer<LocalDate> khiChon;
+		private final JLabel lblThang = new JLabel("", SwingConstants.CENTER);
+		private final JPanel luoi = new JPanel(new GridLayout(0, 7, 2, 2));
+
+		LichPanel(LocalDate thangHienThi, LocalDate dangChon, Consumer<LocalDate> khiChon) {
+			super(new BorderLayout(0, 8));
+			this.dangChon = dangChon;
+			this.khiChon = khiChon;
+			thang = YearMonth.from(thangHienThi);
+			setBackground(Color.WHITE);
+			setBorder(new EmptyBorder(10, 10, 10, 10));
+			setPreferredSize(new Dimension(290, 300));
+
+			JPanel top = new JPanel(new BorderLayout());
+			top.setOpaque(false);
+			lblThang.setFont(FONT_BOLD);
+			lblThang.setForeground(TITLE);
+			top.add(nutThang("‹", -1), BorderLayout.WEST);
+			top.add(lblThang, BorderLayout.CENTER);
+			top.add(nutThang("›", 1), BorderLayout.EAST);
+
+			JPanel duoi = new JPanel(new BorderLayout());
+			duoi.setOpaque(false);
+			duoi.add(lienKet("Xóa ngày", null), BorderLayout.WEST);
+			duoi.add(lienKet("Hôm nay", LocalDate.now()), BorderLayout.EAST);
+
+			luoi.setOpaque(false);
+			add(top, BorderLayout.NORTH);
+			add(luoi, BorderLayout.CENTER);
+			add(duoi, BorderLayout.SOUTH);
+			capNhat();
+		}
+
+		private JLabel lienKet(String text, LocalDate ngay) {
+			JLabel label = new JLabel(text);
+			label.setFont(FONT_SMALL_BOLD);
+			label.setForeground(PRIMARY);
+			label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			label.addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					khiChon.accept(ngay);
+				}
+			});
+			return label;
+		}
+
+		private JLabel nutThang(String text, int delta) {
+			JLabel label = new JLabel(text, SwingConstants.CENTER);
+			label.setFont(FONT_SECTION);
+			label.setForeground(PRIMARY);
+			label.setPreferredSize(new Dimension(34, 28));
+			label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			label.addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseClicked(MouseEvent e) {
+					thang = thang.plusMonths(delta);
+					capNhat();
+				}
+			});
+			return label;
+		}
+
+		private void capNhat() {
+			lblThang.setText("Tháng " + thang.getMonthValue() + " / " + thang.getYear());
+			luoi.removeAll();
+			for (String thu : new String[] { "T2", "T3", "T4", "T5", "T6", "T7", "CN" }) {
+				JLabel label = new JLabel(thu, SwingConstants.CENTER);
+				label.setFont(FONT_SMALL_BOLD);
+				label.setForeground(TEXT_MUTED);
+				luoi.add(label);
+			}
+			int lech = thang.atDay(1).getDayOfWeek().getValue() - 1;
+			for (int i = 0; i < lech; i++) {
+				luoi.add(new JLabel(""));
+			}
+			for (int day = 1; day <= thang.lengthOfMonth(); day++) {
+				LocalDate ngay = thang.atDay(day);
+				NgayCell cell = new NgayCell(day, ngay.equals(dangChon));
+				cell.addMouseListener(new MouseAdapter() {
+					@Override
+					public void mouseClicked(MouseEvent e) {
+						khiChon.accept(ngay);
+					}
+				});
+				luoi.add(cell);
+			}
+			luoi.revalidate();
+			luoi.repaint();
+		}
+	}
+
+	private static class NgayCell extends JLabel {
+		private static final long serialVersionUID = 1L;
+		private final boolean chon;
+		private boolean hover;
+
+		NgayCell(int ngay, boolean chon) {
+			super(String.valueOf(ngay), SwingConstants.CENTER);
+			this.chon = chon;
+			setFont(FONT_BODY);
+			setForeground(chon ? Color.WHITE : TEXT_DARK);
+			setOpaque(false);
+			setPreferredSize(new Dimension(34, 30));
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			addMouseListener(new MouseAdapter() {
+				@Override
+				public void mouseEntered(MouseEvent e) {
+					hover = true;
+					repaint();
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e) {
+					hover = false;
+					repaint();
+				}
+			});
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			if (chon || hover) {
+				g2.setColor(chon ? PRIMARY : PRIMARY_LIGHT);
+				g2.fillRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 10, 10);
+			}
+			g2.dispose();
+			super.paintComponent(g);
+		}
 	}
 
 	/** JTable tự vẽ dòng thông báo ở giữa khi không có dòng dữ liệu nào. */
