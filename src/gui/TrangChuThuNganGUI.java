@@ -119,6 +119,7 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 
         pnlDanhSachHD = new DanhSachHoaDonGUI();
         pnlThanhToanHD = new ThanhToanHoaDonGUI();
+        pnlThanhToanHD.setThuNgan(nv.getMaNV(), nv.getHoTenNV());
 
         // =========================================
         // 2. LẮNG NGHE SỰ KIỆN TỪ DANH SÁCH HÓA ĐƠN

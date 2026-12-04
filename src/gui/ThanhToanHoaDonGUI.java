@@ -72,6 +72,7 @@ public class ThanhToanHoaDonGUI extends JPanel {
     private String maHoaDon = "";
     private HoaDon hoaDonHienTai;
     private String tenThuNgan = "";
+    private String maThuNgan = "";
     private boolean daThanhToanXong = false;
     private long giamGia = 0;
     private long daThu = 0;
@@ -129,6 +130,11 @@ public class ThanhToanHoaDonGUI extends JPanel {
 
     /** Tên thu ngân đang đăng nhập (hiện ở mục "Thu ngân / Thời gian giao dịch"). */
     public void setThuNgan(String hoTen) {
+        this.tenThuNgan = hoTen == null ? "" : hoTen;
+    }
+
+    public void setThuNgan(String maNV, String hoTen) {
+        this.maThuNgan = maNV == null ? "" : maNV.trim();
         this.tenThuNgan = hoTen == null ? "" : hoTen;
     }
 
@@ -690,7 +696,8 @@ public class ThanhToanHoaDonGUI extends JPanel {
                 "Xác nhận thanh toán", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
         if (chon != JOptionPane.YES_OPTION) return;
 
-        boolean ok = hoaDonBUS.xuLyThanhToan(maHoaDon, hinhThuc, khachDua, conPhaiThanhToan);
+        boolean ok = hoaDonBUS.xuLyThanhToan(maHoaDon, hinhThuc, khachDua, conPhaiThanhToan,
+                maThuNgan);
         if (!ok) {
             JOptionPane.showMessageDialog(this,
                     "Thanh toán thất bại! Hóa đơn có thể đã được thanh toán hoặc xảy ra lỗi cơ sở dữ liệu.",

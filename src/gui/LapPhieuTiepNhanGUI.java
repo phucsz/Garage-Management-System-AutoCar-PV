@@ -65,9 +65,9 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
 
 	private static final DateTimeFormatter FMT_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-	private String[] loaiXe = {"Xe 4 chỗ","Xe 5 chỗ","Xe 7 chỗ", "Xe 16 chỗ", "Xe khách 45 chỗ",
-			"Xe bán tải", "Xe tải nhỏ (<1.5 tấn)", "Xe tải nhẹ (1.5-3.5 tấn)", "Xe tải nặng (>15 tấn)",
-			"Xe đầu kéo (Container)", "Khác"};
+	private String[] loaiXe = {"Xe 4 chỗ","Xe 5 chỗ","Xe 7 chỗ", "Xe 16 chỗ", "Xe khách 29 chỗ",
+			"Xe khách 45 chỗ","Xe bán tải", "Xe tải nhỏ (<1.5 tấn)", "Xe tải nhẹ (1.5-3.5 tấn)", 
+			"Xe tải trung (3.5-10 tấn)", "Xe tải nặng (>10 tấn)","Xe đầu kéo (Container)", "Khác"};
 
 	private final Runnable moTraCuu;
 

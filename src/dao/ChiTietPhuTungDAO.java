@@ -225,6 +225,97 @@ public class ChiTietPhuTungDAO {
         }
     }
 
+    public void hoanTraSoLuongChuaDung(Connection con, String maPSC) throws SQLException {
+        if (con == null || maPSC == null || maPSC.trim().isEmpty()) {
+            throw new SQLException("Thiếu kết nối hoặc mã phiếu sửa chữa để hoàn trả phụ tùng.");
+        }
+
+        List<SoLuongHoanTra> dsHoanTra = new ArrayList<>();
+        String sqlChiTiet = "SELECT maPhuTung, soLuongCapPhat - soLuongDaDung AS soLuongHoanTra "
+                + "FROM ChiTietPhuTung WITH (UPDLOCK, HOLDLOCK) "
+                + "WHERE maPSC = ? AND soLuongCapPhat > soLuongDaDung";
+        try (PreparedStatement stmt = con.prepareStatement(sqlChiTiet)) {
+            stmt.setString(1, maPSC);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    dsHoanTra.add(new SoLuongHoanTra(rs.getString("maPhuTung"),
+                            rs.getInt("soLuongHoanTra")));
+                }
+            }
+        }
+
+        for (SoLuongHoanTra dong : dsHoanTra) {
+            int conLai = dong.soLuong;
+            List<LoHoanTra> dsLo = new ArrayList<>();
+            long tongSucChua = 0;
+            String sqlLo = "SELECT maLo, soLuongNhap - soLuongTon AS sucChua "
+                    + "FROM LoPhuTung WITH (UPDLOCK, HOLDLOCK) "
+                    + "WHERE maPhuTung = ? AND soLuongTon < soLuongNhap "
+                    + "ORDER BY CASE WHEN hanSuDung IS NULL THEN 1 ELSE 0 END, hanSuDung, maLo";
+            try (PreparedStatement stmt = con.prepareStatement(sqlLo)) {
+                stmt.setString(1, dong.maPhuTung);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        LoHoanTra lo = new LoHoanTra(rs.getString("maLo"), rs.getInt("sucChua"));
+                        dsLo.add(lo);
+                        tongSucChua += lo.sucChua;
+                    }
+                }
+            }
+
+            if (tongSucChua < dong.soLuong) {
+                throw new SQLException("Không đủ sức chứa tồn kho để hoàn trả " + dong.soLuong
+                        + " phụ tùng chưa dùng của " + dong.maPhuTung + ".");
+            }
+
+            for (LoHoanTra lo : dsLo) {
+                int soLuongHoanTra = Math.min(conLai, lo.sucChua);
+                if (soLuongHoanTra <= 0) {
+                    continue;
+                }
+                String sqlCapNhat = "UPDATE LoPhuTung SET soLuongTon = soLuongTon + ? "
+                        + "WHERE maLo = ? AND soLuongNhap - soLuongTon >= ?";
+                try (PreparedStatement stmt = con.prepareStatement(sqlCapNhat)) {
+                    stmt.setInt(1, soLuongHoanTra);
+                    stmt.setString(2, lo.maLo);
+                    stmt.setInt(3, soLuongHoanTra);
+                    if (stmt.executeUpdate() != 1) {
+                        throw new SQLException("Tồn kho lô " + lo.maLo
+                                + " đã thay đổi. Không thể hoàn trả phụ tùng.");
+                    }
+                }
+                conLai -= soLuongHoanTra;
+                if (conLai == 0) {
+                    break;
+                }
+            }
+
+            if (conLai > 0) {
+                throw new SQLException("Không thể hoàn trả đủ phụ tùng " + dong.maPhuTung + ".");
+            }
+        }
+    }
+
+    private static final class SoLuongHoanTra {
+        final String maPhuTung;
+        final int soLuong;
+
+        SoLuongHoanTra(String maPhuTung, int soLuong) {
+            this.maPhuTung = maPhuTung;
+            this.soLuong = soLuong;
+        }
+    }
+
+    private static final class LoHoanTra {
+        final String maLo;
+        final int sucChua;
+
+        LoHoanTra(String maLo, int sucChua) {
+            this.maLo = maLo;
+            this.sucChua = sucChua;
+        }
+    }
+
     private Connection connection() throws SQLException {
         Connection con = ConnectDB.getConnection();
         if (con == null || con.isClosed()) {

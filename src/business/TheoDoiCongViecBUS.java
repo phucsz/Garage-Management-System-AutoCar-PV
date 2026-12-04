@@ -9,6 +9,7 @@ import connectDB.ConnectDB;
 import dao.ChiTietDichVuDAO;
 import dao.ChiTietPhuTungDAO;
 import dao.ChiTietYeuCauXuatKhoDAO;
+import dao.HoaDonDAO;
 import dao.PhieuSuaChuaDAO;
 import dao.PhieuYeuCauXuatKhoDAO;
 import dao.PhuTungDAO;
@@ -28,6 +29,7 @@ public class TheoDoiCongViecBUS {
 	private final PhieuSuaChuaDAO phieuSuaChuaDAO = new PhieuSuaChuaDAO();
 	private final ChiTietDichVuDAO chiTietDichVuDAO = new ChiTietDichVuDAO();
 	private final ChiTietPhuTungDAO chiTietPhuTungDAO = new ChiTietPhuTungDAO();
+	private final HoaDonDAO hoaDonDAO = new HoaDonDAO();
 	private final ChiTietYeuCauXuatKhoDAO chiTietYeuCauXuatKhoDAO = new ChiTietYeuCauXuatKhoDAO();
 	private final PhuTungDAO phuTungDAO = new PhuTungDAO();
 	private final PhieuYeuCauXuatKhoDAO yeuCauXuatKhoDAO = new PhieuYeuCauXuatKhoDAO();
@@ -79,7 +81,9 @@ public class TheoDoiCongViecBUS {
 			phieuSuaChuaDAO.kiemTraDangSua(con, maPSC, maNV);
 			luuChiTiet(con, maPSC, dichVu, phuTung);
 			kiemTraChecklistHoanThanh(dichVu);
+			chiTietPhuTungDAO.hoanTraSoLuongChuaDung(con, maPSC);
 			phieuSuaChuaDAO.hoanThanh(con, maPSC, maNV);
+			hoaDonDAO.taoHoaDonChoPhieuSuaChua(con, maPSC);
 			return true;
 		});
 	}

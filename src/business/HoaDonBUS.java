@@ -55,8 +55,10 @@ public class HoaDonBUS {
         return chiTietPhuTungDAO.getByMaPSC(maPSC.trim());
     }
 
-    public boolean xuLyThanhToan(String maHoaDon, String hinhThucThanhToan, double tienKhachDua, double tongTienThanhToan) {
-        if (maHoaDon == null || maHoaDon.trim().isEmpty()) {
+    public boolean xuLyThanhToan(String maHoaDon, String hinhThucThanhToan, double tienKhachDua,
+            double tongTienThanhToan, String maNVThuNgan) {
+        if (maHoaDon == null || maHoaDon.trim().isEmpty()
+                || maNVThuNgan == null || maNVThuNgan.trim().isEmpty()) {
             return false;
         }
 
@@ -76,6 +78,6 @@ public class HoaDonBUS {
         }
 
         String trangThaiMoi = "Đã thanh toán";
-        return hoaDonDAO.capNhatThanhToan(maHoaDon, hinhThucThanhToan, trangThaiMoi);
+        return hoaDonDAO.capNhatThanhToan(maHoaDon, hinhThucThanhToan, trangThaiMoi, maNVThuNgan);
     }
 }
