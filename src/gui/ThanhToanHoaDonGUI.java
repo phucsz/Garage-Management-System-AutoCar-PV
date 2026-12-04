@@ -110,15 +110,11 @@ import entity.PhuTung;
 public class ThanhToanHoaDonGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
 
-	// =====================================================================
-	// ICON CỦA MÀN HÌNH NÀY - TỰ NHẬP ĐƯỜNG DẪN VÀO GIỮA CẶP DẤU "".
-	// Ví dụ: "/images/icon_gioHang.png" hoặc chỉ "icon_gioHang.png" (tự hiểu là nằm trong /images/).
-	// Để rỗng thì hiện khung viền nét đứt. (Các icon dùng chung như IMG_QUAY_LAI... nằm trong UITheme.)
-	// =====================================================================
-	private static final String ICON_THANH_TOAN = ""; // TODO: icon giỏ hàng ở nút "Thanh toán hóa đơn"
-	private static final String ICON_XAC_NHAN = ""; // TODO: icon dấu tích ở nút "Xác nhận thanh toán" / "Hoàn thành"
-	private static final String ICON_DONG = ""; // TODO: icon dấu X ở nút "Hủy"
-	private static final String ICON_IN = ""; // TODO: icon máy in ở nút "In hóa đơn"
+	// Hình ảnh icon sử dụng
+	private static final String ICON_THANH_TOAN = "/images/icon_gioHang.png"; 
+	private static final String ICON_XAC_NHAN = "/images/icon_check.png"; 
+	private static final String ICON_DONG = "/images/icon_dong.png"; 
+	private static final String ICON_IN = "/images/icon_in.png"; 
 
 	// ====== Giá trị cột HoaDon.hinhThucThanhToan trong CSDL ======
 	public static final String HT_TIEN_MAT = "Tiền mặt";
