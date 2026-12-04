@@ -5,8 +5,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 import connectDB.ConnectDB;
@@ -35,6 +33,33 @@ public class ChuongTrinhKhuyenMaiDAO {
 			}
 		}
 		return result;
+	}
+
+	public ChuongTrinhKhuyenMai timTheoMa(String maChuongTrinh) throws SQLException {
+		return timTheoMa(connection(), maChuongTrinh);
+	}
+
+	public ChuongTrinhKhuyenMai timTheoMa(Connection con, String maChuongTrinh) throws SQLException {
+		if (con == null || maChuongTrinh == null || maChuongTrinh.trim().isEmpty()) {
+			return null;
+		}
+		String sql = "SELECT maChuongTrinh, tenChuongTrinh, ngayBatDau, ngayKetThuc, loaiKhuyenMai, "
+				+ "giaTriKhuyenMai FROM ChuongTrinhKhuyenMai WHERE maChuongTrinh = ?";
+		try (PreparedStatement stmt = con.prepareStatement(sql)) {
+			stmt.setString(1, maChuongTrinh);
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (!rs.next()) {
+					return null;
+				}
+				Date ngayBatDau = rs.getDate("ngayBatDau");
+				Date ngayKetThuc = rs.getDate("ngayKetThuc");
+				return new ChuongTrinhKhuyenMai(rs.getString("maChuongTrinh"),
+						rs.getString("tenChuongTrinh"),
+						ngayBatDau == null ? null : ngayBatDau.toLocalDate(),
+						ngayKetThuc == null ? null : ngayKetThuc.toLocalDate(),
+						rs.getString("loaiKhuyenMai"), rs.getDouble("giaTriKhuyenMai"));
+			}
+		}
 	}
 
 	public boolean insert(ChuongTrinhKhuyenMai value) throws SQLException {

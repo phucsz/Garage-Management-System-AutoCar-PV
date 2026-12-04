@@ -79,10 +79,21 @@ public class PhieuSuaChua {
 		return getTongTienPhuTung() + getTongTienDichVu();
 	}
 	public double getTongTienThue() {
-		if (chiTietDichVu == null || chiTietPhuTung == null) return 0;
-		int tongThue = 0;
-		for (ChiTietDichVu ctdv : chiTietDichVu) tongThue += ctdv.tinhTienThueVAT(); 
-		for (ChiTietPhuTung ctpt : chiTietPhuTung) tongThue += ctpt.tinhTienThueVATDuKien();
+		double tongThue = 0;
+		if (chiTietDichVu != null) {
+			for (ChiTietDichVu ctdv : chiTietDichVu) {
+				if (ctdv != null) {
+					tongThue += ctdv.tinhTienThueVAT();
+				}
+			}
+		}
+		if (chiTietPhuTung != null) {
+			for (ChiTietPhuTung ctpt : chiTietPhuTung) {
+				if (ctpt != null) {
+					tongThue += ctpt.tinhTienThueVATDuKien();
+				}
+			}
+		}
 		return tongThue;
 	}
 	

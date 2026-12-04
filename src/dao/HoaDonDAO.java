@@ -13,6 +13,172 @@ import java.util.Locale;
 
 public class HoaDonDAO {
     private static final DateTimeFormatter FMT_MA_HOA_DON = DateTimeFormatter.ofPattern("ddMMyyyy");
+    private final ChiTietDichVuDAO chiTietDichVuDAO = new ChiTietDichVuDAO();
+    private final ChiTietPhuTungDAO chiTietPhuTungDAO = new ChiTietPhuTungDAO();
+
+    public List<HoaDon> timKiem(String maHoaDon, String khachHang, String bienSo, LocalDate ngayLap,
+            LocalDate ngayThanhToan, String trangThai) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT h.maHoaDon, h.ngayLap, h.hinhThucThanhToan, h.trangThai, "
+                + "h.maPSC, h.maNVThuNgan, h.maKH, h.maChuongTrinh, h.ngayThanhToan, "
+                + "k.hoTenKH, k.noiSinh, k.ngaySinh, k.cccd, k.sdt, k.diaChi, k.email, "
+                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, ptn.maPTN, ptn.bienSoXe, "
+                + "x.hangXe, x.loaiXe, x.congSuat, x.mauXe, x.soThangDaDi, "
+                + "km.tenChuongTrinh, km.ngayBatDau, km.ngayKetThuc, km.loaiKhuyenMai, km.giaTriKhuyenMai "
+                + "FROM HoaDon h "
+                + "LEFT JOIN KhachHang k ON k.maKH = h.maKH "
+                + "LEFT JOIN PhieuSuaChua psc ON psc.maPSC = h.maPSC "
+                + "LEFT JOIN PhieuTiepNhan ptn ON ptn.maPTN = psc.maPTN "
+                + "LEFT JOIN Xe x ON x.bienSoXe = ptn.bienSoXe "
+                + "LEFT JOIN ChuongTrinhKhuyenMai km ON km.maChuongTrinh = h.maChuongTrinh "
+                + "WHERE 1 = 1");
+        List<Object> parameters = new ArrayList<>();
+        if (maHoaDon != null && !maHoaDon.trim().isEmpty()) {
+            sql.append(" AND h.maHoaDon LIKE ?");
+            parameters.add("%" + maHoaDon.trim() + "%");
+        }
+        if (khachHang != null && !khachHang.trim().isEmpty()) {
+            sql.append(" AND (k.hoTenKH LIKE ? OR k.sdt LIKE ?)");
+            parameters.add("%" + khachHang.trim() + "%");
+            parameters.add("%" + khachHang.trim() + "%");
+        }
+        if (bienSo != null && !bienSo.trim().isEmpty()) {
+            sql.append(" AND ptn.bienSoXe LIKE ?");
+            parameters.add("%" + bienSo.trim() + "%");
+        }
+        if (ngayLap != null) {
+            sql.append(" AND CAST(h.ngayLap AS DATE) = ?");
+            parameters.add(Date.valueOf(ngayLap));
+        }
+        if (ngayThanhToan != null) {
+            sql.append(" AND CAST(h.ngayThanhToan AS DATE) = ?");
+            parameters.add(Date.valueOf(ngayThanhToan));
+        }
+        if (trangThai != null) {
+            sql.append(" AND h.trangThai = ?");
+            parameters.add(trangThai);
+        }
+        sql.append(" ORDER BY h.ngayLap DESC, h.maHoaDon DESC");
+        return truyVan(sql.toString(), parameters);
+    }
+
+    public HoaDon timTheoMa(String maHoaDon) throws SQLException {
+        List<Object> parameters = new ArrayList<>();
+        parameters.add(maHoaDon);
+        List<HoaDon> ketQua = truyVan("SELECT h.maHoaDon, h.ngayLap, h.hinhThucThanhToan, h.trangThai, "
+                + "h.maPSC, h.maNVThuNgan, h.maKH, h.maChuongTrinh, h.ngayThanhToan, "
+                + "k.hoTenKH, k.noiSinh, k.ngaySinh, k.cccd, k.sdt, k.diaChi, k.email, "
+                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, ptn.maPTN, ptn.bienSoXe, "
+                + "x.hangXe, x.loaiXe, x.congSuat, x.mauXe, x.soThangDaDi, "
+                + "km.tenChuongTrinh, km.ngayBatDau, km.ngayKetThuc, km.loaiKhuyenMai, km.giaTriKhuyenMai "
+                + "FROM HoaDon h "
+                + "LEFT JOIN KhachHang k ON k.maKH = h.maKH "
+                + "LEFT JOIN PhieuSuaChua psc ON psc.maPSC = h.maPSC "
+                + "LEFT JOIN PhieuTiepNhan ptn ON ptn.maPTN = psc.maPTN "
+                + "LEFT JOIN Xe x ON x.bienSoXe = ptn.bienSoXe "
+                + "LEFT JOIN ChuongTrinhKhuyenMai km ON km.maChuongTrinh = h.maChuongTrinh "
+                + "WHERE h.maHoaDon = ?", parameters);
+        return ketQua.isEmpty() ? null : ketQua.get(0);
+    }
+
+    private List<HoaDon> truyVan(String sql, List<Object> parameters) throws SQLException {
+        List<HoaDon> ketQua = new ArrayList<>();
+        try (PreparedStatement stmt = connection().prepareStatement(sql)) {
+            for (int i = 0; i < parameters.size(); i++) {
+                stmt.setObject(i + 1, parameters.get(i));
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    ketQua.add(docHoaDon(rs));
+                }
+            }
+        }
+        for (HoaDon hoaDon : ketQua) {
+            PhieuSuaChua phieu = hoaDon.getPhieuSuaChua();
+            if (phieu != null && phieu.getMaPSC() != null) {
+                phieu.setChiTietDichVu(new ArrayList<>(chiTietDichVuDAO.getChiTietByMaPSC(phieu.getMaPSC())));
+                phieu.setChiTietPhuTung(new ArrayList<>(chiTietPhuTungDAO.getChiTietByMaPSC(phieu.getMaPSC())));
+            }
+        }
+        return ketQua;
+    }
+
+    private HoaDon docHoaDon(ResultSet rs) throws SQLException {
+        String maKH = rs.getString("maKH");
+        Date ngaySinh = rs.getDate("ngaySinh");
+        KhachHang khachHang = maKH == null ? null : new KhachHang(maKH, rs.getString("hoTenKH"),
+                rs.getString("noiSinh"), ngaySinh == null ? null : ngaySinh.toLocalDate(), rs.getString("cccd"),
+                rs.getString("sdt"), rs.getString("diaChi"), rs.getString("email"));
+
+        String bienSoXe = rs.getString("bienSoXe");
+        Xe xe = bienSoXe == null ? null : new Xe(bienSoXe, rs.getString("loaiXe"), rs.getInt("congSuat"),
+                rs.getString("hangXe"), rs.getString("mauXe"), rs.getInt("soThangDaDi"));
+        PhieuTiepNhan phieuTiepNhan = null;
+        String maPTN = rs.getString("maPTN");
+        if (maPTN != null) {
+            phieuTiepNhan = new PhieuTiepNhan(maPTN);
+            phieuTiepNhan.setXe(xe);
+            phieuTiepNhan.setKhachHang(khachHang);
+        }
+
+        String maPSC = rs.getString("maPSC");
+        PhieuSuaChua phieuSuaChua = null;
+        if (maPSC != null) {
+            phieuSuaChua = new PhieuSuaChua(maPSC);
+            phieuSuaChua.setPhieuTiepNhan(phieuTiepNhan);
+            phieuSuaChua.setTrangThai(rs.getString("trangThaiPSC"));
+            Timestamp ngayLapPhieu = rs.getTimestamp("ngayLapPhieu");
+            phieuSuaChua.setNgayLapPhieu(ngayLapPhieu == null ? null : ngayLapPhieu.toLocalDateTime());
+        }
+
+        String maChuongTrinh = rs.getString("maChuongTrinh");
+        ChuongTrinhKhuyenMai khuyenMai = null;
+        if (maChuongTrinh != null) {
+            Date ngayBatDau = rs.getDate("ngayBatDau");
+            Date ngayKetThuc = rs.getDate("ngayKetThuc");
+            khuyenMai = new ChuongTrinhKhuyenMai(maChuongTrinh, rs.getString("tenChuongTrinh"),
+                    ngayBatDau == null ? null : ngayBatDau.toLocalDate(),
+                    ngayKetThuc == null ? null : ngayKetThuc.toLocalDate(),
+                    rs.getString("loaiKhuyenMai"), rs.getDouble("giaTriKhuyenMai"));
+        }
+
+        String maNVThuNgan = rs.getString("maNVThuNgan");
+        Timestamp ngayLap = rs.getTimestamp("ngayLap");
+        Timestamp ngayThanhToan = rs.getTimestamp("ngayThanhToan");
+        return new HoaDon(rs.getString("maHoaDon"), ngayLap == null ? null : ngayLap.toLocalDateTime(),
+                rs.getString("hinhThucThanhToan"), rs.getString("trangThai"), phieuSuaChua,
+                maNVThuNgan == null ? null : new NhanVien(maNVThuNgan), khachHang, khuyenMai,
+                ngayThanhToan == null ? null : ngayThanhToan.toLocalDateTime());
+    }
+
+    public boolean capNhatThanhToan(Connection con, String maHoaDon, String hinhThucThanhToan,
+            String maChuongTrinh, String maNVThuNgan) throws SQLException {
+        String sql = "UPDATE HoaDon SET hinhThucThanhToan = ?, trangThai = N'Đã thanh toán', "
+                + "maNVThuNgan = ?, maChuongTrinh = ?, ngayThanhToan = GETDATE() "
+                + "WHERE maHoaDon = ? AND trangThai = N'Chưa thanh toán'";
+        try (PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setNString(1, hinhThucThanhToan);
+            stmt.setString(2, maNVThuNgan);
+            if (maChuongTrinh == null) {
+                stmt.setNull(3, Types.NVARCHAR);
+            } else {
+                stmt.setString(3, maChuongTrinh);
+            }
+            stmt.setString(4, maHoaDon);
+            return stmt.executeUpdate() == 1;
+        }
+    }
+
+    private Connection connection() throws SQLException {
+        Connection con = ConnectDB.getConnection();
+        if (con == null || con.isClosed()) {
+            ConnectDB.getInstance().connect();
+            con = ConnectDB.getConnection();
+        }
+        if (con == null) {
+            throw new SQLException("Không thể kết nối cơ sở dữ liệu.");
+        }
+        return con;
+    }
 
     public String taoHoaDonChoPhieuSuaChua(Connection con, String maPSC) throws SQLException {
         if (con == null || maPSC == null || maPSC.trim().isEmpty()) {
@@ -144,7 +310,7 @@ public class HoaDonDAO {
                 LocalDateTime ngayLap = rs.getTimestamp("ngayLap") != null ? rs.getTimestamp("ngayLap").toLocalDateTime() : null;
                 String hinhThucThanhToan = rs.getString("hinhThucThanhToan");
                 String trangThai = rs.getString("trangThai");
-                Date ngayThanhToan = rs.getDate("ngayThanhToan");
+                Timestamp ngayThanhToan = rs.getTimestamp("ngayThanhToan");
                 String maPSC = rs.getString("maPSC");
                 String maNVThuNgan = rs.getString("maNVThuNgan");
                 String maKH = rs.getString("maKH");
@@ -171,7 +337,7 @@ public class HoaDonDAO {
                     rs.getString("loaiKhuyenMai"), rs.getDouble("giaTriKhuyenMai")) : null;
 
                 HoaDon hd = new HoaDon(maHoaDon, ngayLap, hinhThucThanhToan, trangThai, psc, nv, kh, km,
-                        ngayThanhToan == null ? null : ngayThanhToan.toLocalDate().atStartOfDay());
+                        ngayThanhToan == null ? null : ngayThanhToan.toLocalDateTime());
                 dsHoaDon.add(hd);
             }
         } catch (SQLException e) {
@@ -223,7 +389,7 @@ public class HoaDonDAO {
                 LocalDateTime ngayLap = rs.getTimestamp("ngayLap") != null ? rs.getTimestamp("ngayLap").toLocalDateTime() : null;
                 String hinhThucThanhToan = rs.getString("hinhThucThanhToan");
                 String trangThai = rs.getString("trangThai");
-                Date ngayThanhToan = rs.getDate("ngayThanhToan");
+                Timestamp ngayThanhToan = rs.getTimestamp("ngayThanhToan");
                 String maPSC = rs.getString("maPSC");
                 String maNVThuNgan = rs.getString("maNVThuNgan");
                 String maKH = rs.getString("maKH");
@@ -249,7 +415,7 @@ public class HoaDonDAO {
                     rs.getString("loaiKhuyenMai"), rs.getDouble("giaTriKhuyenMai")) : null;
 
                 return new HoaDon(maHoaDon, ngayLap, hinhThucThanhToan, trangThai, psc, nv, kh, km,
-                        ngayThanhToan == null ? null : ngayThanhToan.toLocalDate().atStartOfDay());
+                        ngayThanhToan == null ? null : ngayThanhToan.toLocalDateTime());
             }
         } catch (SQLException e) {
             e.printStackTrace();

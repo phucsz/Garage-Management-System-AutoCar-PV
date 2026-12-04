@@ -286,7 +286,7 @@ CREATE TABLE HoaDon (
     maNVThuNgan VARCHAR(50) NULL,
     maKH VARCHAR(50) NOT NULL,
     maChuongTrinh VARCHAR(50) NULL,
-    ngayThanhToan Date null,
+    ngayThanhToan DATETIME NULL,
     CONSTRAINT FK_HoaDon_PhieuSuaChua FOREIGN KEY (maPSC)
         REFERENCES PhieuSuaChua(maPSC),
     CONSTRAINT FK_HoaDon_NhanVien FOREIGN KEY (maNVThuNgan)
@@ -297,6 +297,7 @@ CREATE TABLE HoaDon (
         REFERENCES ChuongTrinhKhuyenMai(maChuongTrinh)
 );
 GO
+-- CSDL đã tồn tại: ALTER TABLE HoaDon ALTER COLUMN ngayThanhToan DATETIME NULL;
 
 
 /*==================== PHAN 2. DU LIEU MAU ====================*/

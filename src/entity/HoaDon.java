@@ -54,6 +54,50 @@ public class HoaDon {
 	public LocalDateTime getNgayThanhToan() {return ngayThanhToan;}
 	public void setNgayThanhToan(LocalDateTime ngayThanhToan) {this.ngayThanhToan = ngayThanhToan;}
 
+
+	public double getTongTienTruocThue() {
+		if (phieuSuaChua == null) {
+			return 0;
+		}
+		double tongTien=0;
+		ArrayList<ChiTietDichVu> ctdv = phieuSuaChua.getChiTietDichVu();
+		if (ctdv != null) {
+			for (ChiTietDichVu dv : ctdv) {
+				if (dv != null) {
+					tongTien += dv.tinhThanhTien();
+				}
+			}
+		}
+		ArrayList<ChiTietPhuTung> ctpt = phieuSuaChua.getChiTietPhuTung();
+		if (ctpt != null) {
+			for (ChiTietPhuTung pt : ctpt) {
+				if (pt != null) {
+					tongTien += pt.tinhThanhTien();
+				}
+			}
+		}
+		return tongTien;
+	}
+
+	public double tinhTongThueGTGT() {
+		if (phieuSuaChua == null) return 0;
+		double tongThue = 0;
+		if (phieuSuaChua.getChiTietDichVu() != null) {
+			for (ChiTietDichVu ctdv : phieuSuaChua.getChiTietDichVu()) {
+				if (ctdv != null) {
+					tongThue += ctdv.tinhTienThueVAT();
+				}
+			}
+		}
+		if (phieuSuaChua.getChiTietPhuTung() != null) {
+			for (ChiTietPhuTung ctpt : phieuSuaChua.getChiTietPhuTung()) {
+				if (ctpt != null) {
+					tongThue += ctpt.tinhTienThueVAT();
+				}
+			}
+		}
+		return tongThue;
+	}
 	public double getTienGiamGia() {
 		return chuongTrinhKhuyenMai == null ? 0 : chuongTrinhKhuyenMai.getGiaTriKhuyenMai();
 	}
@@ -62,7 +106,7 @@ public class HoaDon {
 		if (chuongTrinhKhuyenMai == null) {
 			return 0;
 		}
-		double tongTienTruocGiam = tinhTongTienTruocGiam();
+		double tongTienTruocGiam = getTongTienTruocThue();
 		if ("Phần trăm".equalsIgnoreCase(chuongTrinhKhuyenMai.getLoaiKhuyenMai())) {
 			return tongTienTruocGiam * Math.max(0, getTienGiamGia()) / 100;
 		}
@@ -70,23 +114,6 @@ public class HoaDon {
 	}
 
 	public double getTongTienThanhToan() {
-		return Math.max(0, tinhTongTienTruocGiam() - getSoTienGiamGia());
+		return Math.max(0, getTongTienTruocThue() + tinhTongThueGTGT() - getSoTienGiamGia());
 	}
-
-	private double tinhTongTienTruocGiam() {
-		if (phieuSuaChua == null) {
-			return 0;
-		}
-		double tongTien=0;
-		ArrayList<ChiTietDichVu> ctdv = phieuSuaChua.getChiTietDichVu();
-		for (ChiTietDichVu dv : ctdv) {
-			tongTien += dv.tinhThanhTien();
-		}
-		ArrayList<ChiTietPhuTung> ctpt = phieuSuaChua.getChiTietPhuTung();
-		for (ChiTietPhuTung pt : ctpt) {
-			tongTien += pt.tinhThanhTien();
-		}
-		return tongTien;
-	}
-
 }
