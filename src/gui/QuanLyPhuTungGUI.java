@@ -142,6 +142,7 @@ public class QuanLyPhuTungGUI extends JPanel {
 	private final List<MucChon> dsDanhMuc = new ArrayList<>();
 	private int trang = 1;
 	private boolean dangNapCombo = false;
+	private boolean dangDatLaiBoLoc = false;
 
 	// ---- Thẻ tra cứu ----
 	private Input txtTuKhoa;
@@ -188,12 +189,19 @@ public class QuanLyPhuTungGUI extends JPanel {
 		refresh();
 	}
 
-	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc, tải lại nhóm phụ tùng và danh sách phụ tùng. */
+	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc và kết quả danh sách phụ tùng. */
 	public void refresh() {
-		txtTuKhoa.setText("");
-		cboTinhTrang.setSelectedIndex(0);
-		napComboDanhMuc();
-		taiLaiDanhSach();
+		dangDatLaiBoLoc = true;
+		try {
+			txtTuKhoa.setText("");
+			cboTinhTrang.setSelectedIndex(0);
+			napComboDanhMuc();
+		} finally {
+			dangDatLaiBoLoc = false;
+		}
+		dsPhuTung.clear();
+		trang = 1;
+		hienThiTrang();
 	}
 
 	// =====================================================================
@@ -336,7 +344,11 @@ public class QuanLyPhuTungGUI extends JPanel {
 				taiLaiDanhSach();
 			}
 		});
-		cboTinhTrang.addActionListener(e -> taiLaiDanhSach());
+		cboTinhTrang.addActionListener(e -> {
+			if (!dangDatLaiBoLoc) {
+				taiLaiDanhSach();
+			}
+		});
 
 		JPanel hang = new JPanel(new GridBagLayout());
 		hang.setOpaque(false);

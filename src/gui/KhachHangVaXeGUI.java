@@ -189,10 +189,13 @@ public class KhachHangVaXeGUI extends JPanel {
 		}
 	}
 
-	/** Gọi mỗi khi chuyển sang màn hình này: tải lại danh sách khách hàng và ẩn danh sách xe. */
+	/** Gọi mỗi khi chuyển sang màn hình này: xóa kết quả khách hàng và ẩn danh sách xe. */
 	public void refresh() {
 		khachDangChon = null;
-		taiLaiDanhSachKhach(null);
+		dsKhachHang.clear();
+		trang = 1;
+		hienThiTrangKhach();
+		anDanhSachXe();
 	}
 
 	// =====================================================================
@@ -343,18 +346,18 @@ public class KhachHangVaXeGUI extends JPanel {
 		txtSdtTim = new Input("Nhập số điện thoại", false);
 
 		ActionButton btnTim = new ActionButton("Tìm kiếm", ActionButton.KIEU_CHINH, IMG_TIM_KIEM);
-		ActionButton btnThem = new ActionButton("Thêm khách hàng", ActionButton.KIEU_CHINH, IMG_THEM);
+		
 		btnTim.addActionListener(e -> timKiem());
 		txtHoTenTim.addActionListener(e -> timKiem());
 		txtSdtTim.addActionListener(e -> timKiem());
-		btnThem.addActionListener(e -> themKhachHang());
+		
 
 		JPanel hang = new JPanel(new GridBagLayout());
 		hang.setOpaque(false);
 		themCot(hang, labeled("Họ tên khách hàng", txtHoTenTim), 0, 1.0, 16);
 		themCot(hang, labeled("Số điện thoại", txtSdtTim), 1, 1.0, 16);
 		themCot(hang, labeledFixed(" ", btnTim), 2, 0, 16);
-		themCot(hang, labeledFixed(" ", btnThem), 3, 0, 0);
+
 
 		the.getBody().add(hang, BorderLayout.CENTER);
 		return the;
@@ -683,22 +686,6 @@ public class KhachHangVaXeGUI extends JPanel {
 		taiLaiDanhSachKhach(null);
 	}
 
-	private void themKhachHang() {
-		String[] kq = hienFormDialog("Thêm khách hàng", new String[] { "Mã khách hàng", "Họ tên *", "Số điện thoại *", "Địa chỉ *" },
-				new String[] { "(tự sinh)", "", "", "" }, new boolean[] { true, false, false, false },
-				KhachHangVaXeGUI::kiemTraKhachHang);
-		if (kq == null) {
-			return;
-		}
-		KhachHangRow kh = new KhachHangRow("", kq[1], kq[2].replaceAll("\\D", ""), kq[3]);
-		if (luuKhachHang(kh, true)) {
-			JOptionPane.showMessageDialog(this, "Đã thêm khách hàng " + kh.hoTen + ".", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-			taiLaiDanhSachKhach(null);
-		} else {
-			JOptionPane.showMessageDialog(this, "Thêm khách hàng thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
-		}
-	}
 
 	private void suaKhachHang(KhachHangRow kh) {
 		String[] kq = hienFormDialog("Sửa khách hàng", new String[] { "Mã khách hàng", "Họ tên *", "Số điện thoại *", "Địa chỉ *" },

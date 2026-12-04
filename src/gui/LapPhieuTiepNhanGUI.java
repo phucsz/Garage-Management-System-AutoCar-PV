@@ -65,13 +65,17 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
 
 	private static final DateTimeFormatter FMT_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+	private String[] loaiXe = {"Xe 4 chỗ","Xe 5 chỗ","Xe 7 chỗ", "Xe 16 chỗ", "Xe khách 45 chỗ",
+			"Xe bán tải", "Xe tải nhỏ (<1.5 tấn)", "Xe tải nhẹ (1.5-3.5 tấn)", "Xe tải nặng (>15 tấn)",
+			"Xe đầu kéo (Container)", "Khác"};
 
 	private final Runnable moTraCuu;
 
 	private Input txtMaPhieu, txtNgayTiepNhan;
 	private Input txtSoDienThoai, txtKhachHang;
-	private Input txtBienSo, txtHangXe, txtSoKm;
+	private Input txtBienSo, txtHangXe,txtSoKm;
 	private JTextArea txtYeuCau;
+	private JComboBox<String> cboLoaiXe;
 	private Input txtTiepNhanVien;
 
 	private final HangMucKiemTraDAO hangMucDAO = new HangMucKiemTraDAO();
@@ -224,6 +228,7 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		txtBienSo.themIconBenPhai("/images/icon_timKiemBlack.png", () -> {try {timXe();} catch (SQLException e) {e.printStackTrace();}});
 		txtHangXe = new Input("Nhập hãng / dòng xe", false);
 		txtSoKm = new Input("Nhập số km", false);
+		cboLoaiXe = new JComboBox<String>(loaiXe);
 
 		txtSoDienThoai.addActionListener(e -> {
 			try {
@@ -248,7 +253,8 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 
 		themO(form, labeled("Biển số xe", txtBienSo), 4, 0, 2);
 		themO(form, labeled("Hãng xe", txtHangXe), 4, 2, 2);
-		themO(form, labeled("Số km đã đi", txtSoKm), 4, 4, 2);
+		themO(form, labeled("Loại xe", cboLoaiXe), 4, 4, 2);
+		themO(form, labeled("Số km đã đi", txtSoKm), 5, 0, 2);
 		return form;
 	}
 
@@ -650,6 +656,9 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 			return;
 		}
 		txtHangXe.setText(xe.getHangXe());
+		if (xe.getLoaiXe() != null) {
+			cboLoaiXe.setSelectedItem(xe.getLoaiXe());
+		}
 	}
 
 	private void lapPhieu() {
@@ -657,6 +666,7 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		String hoTen = txtKhachHang.getText().trim();
 		String bienSo = txtBienSo.getText().trim();
 		String hangXe = txtHangXe.getText().trim();
+		String loaiXeChon = (String) cboLoaiXe.getSelectedItem();
 		String soKmText = txtSoKm.getText().trim();
 
 		if (!sdt.matches("0\\d{9}")) {
@@ -673,6 +683,10 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		}
 		if (hangXe.isEmpty()) {
 			baoLoi("Vui lòng nhập hãng / dòng xe.", txtHangXe);
+			return;
+		}
+		if (loaiXeChon == null || loaiXeChon.trim().isEmpty()) {
+			baoLoi("Vui lòng chọn loại xe.", cboLoaiXe);
 			return;
 		}
 		if (!soKmText.matches("\\d+(\\.\\d+)?")) {
@@ -702,7 +716,7 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		themChiTietTuBang(phieu, modelNgoaiThat);
 
 		try {
-			if (ptn_bus.lapPhieu(phieu, sdt, hoTen, hangXe)) {
+			if (ptn_bus.lapPhieu(phieu, sdt, hoTen, hangXe, loaiXeChon)) {
 				JOptionPane.showMessageDialog(this, "Đã lập phiếu tiếp nhận " + maPhieu + ".", "Thông báo",
 						JOptionPane.INFORMATION_MESSAGE);
 				nhapLai();

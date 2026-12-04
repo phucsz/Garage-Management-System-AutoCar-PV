@@ -163,7 +163,7 @@ public class NhanVienGUI extends JPanel {
 		sp.getVerticalScrollBar().setUnitIncrement(16);
 		add(sp, BorderLayout.CENTER);
 
-		locDuLieu();
+		xoaKetQuaTraCuu();
 	}
 
 	private void khoiTaoDuLieu() {
@@ -219,7 +219,7 @@ public class NhanVienGUI extends JPanel {
 
 	public void refresh() {
 		napDuLieuTuCSDL();
-		locDuLieu();
+		xoaKetQuaTraCuu();
 	}
 
 	private JPanel taoTieuDeTrang() {
@@ -665,6 +665,18 @@ public class NhanVienGUI extends JPanel {
 		if (dangChon != null) {
 			chonDong(dangChon);
 		}
+	}
+
+	private void xoaKetQuaTraCuu() {
+		dangChon = null;
+		dsHienThi.clear();
+		dangDongBo = true;
+		model.setRowCount(0);
+		dangDongBo = false;
+		lblHienThi.setText("Hiển thị 0 / " + dsNhanVien.size() + " bản ghi");
+		capNhatThongKe();
+		capNhatChieuCaoBang();
+		tblNhanVien.clearSelection();
 	}
 
 	private void capNhatThongKe() {

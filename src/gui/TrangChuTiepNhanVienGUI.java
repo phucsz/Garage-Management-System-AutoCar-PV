@@ -33,9 +33,8 @@ public class TrangChuTiepNhanVienGUI extends TrangChuBaseGUI {
 	
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
-			new MucMenu(KEY_KHACH_HANG, "Khách Hàng & Xe", ICON_KHACH_HANG),
 			new MucMenu(KEY_TIEP_NHAN, "Tiếp Nhận Xe", ICON_TIEP_NHAN),
-			//new MucMenu(KEY_SUA_CHUA, "Lập Phiếu Sửa Chữa", ICON_SUA_CHUA),
+			new MucMenu(KEY_KHACH_HANG, "Khách Hàng & Xe", ICON_KHACH_HANG),
 			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
 
 	private final LapPhieuTiepNhanGUI lapPhieuGUI;

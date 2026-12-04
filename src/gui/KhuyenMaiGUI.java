@@ -115,6 +115,7 @@ public class KhuyenMaiGUI extends JPanel {
 	private final Runnable quayVeTrangChu;
 	private final ArrayList<ChuongTrinhKhuyenMai> dsKhuyenMai = new ArrayList<>(); // toàn bộ kết quả (chia trang ở UI)
 	private int trang = 1;
+	private boolean dangDatLaiBoLoc = false;
 
 	// Bộ lọc đã được kiểm tra hợp lệ ở lần "Tìm kiếm" gần nhất
 	private String locMa = "";
@@ -167,17 +168,24 @@ public class KhuyenMaiGUI extends JPanel {
 		refresh();
 	}
 
-	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc và tải lại toàn bộ danh sách. */
+	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc và kết quả danh sách. */
 	public void refresh() {
-		txtMa.setText("");
-		txtNgayBatDau.setText("");
-		txtNgayKetThuc.setText("");
-		cboLoai.setSelectedIndex(0);
+		dangDatLaiBoLoc = true;
+		try {
+			txtMa.setText("");
+			txtNgayBatDau.setText("");
+			txtNgayKetThuc.setText("");
+			cboLoai.setSelectedIndex(0);
+		} finally {
+			dangDatLaiBoLoc = false;
+		}
 		locMa = "";
 		locTuNgay = null;
 		locDenNgay = null;
 		locLoai = null;
-		taiLaiDanhSach();
+		dsKhuyenMai.clear();
+		trang = 1;
+		hienThiTrang();
 	}
 
 	// =====================================================================
@@ -282,7 +290,11 @@ public class KhuyenMaiGUI extends JPanel {
 		txtMa.addActionListener(e -> timKiem());
 		txtNgayBatDau.addActionListener(e -> timKiem());
 		txtNgayKetThuc.addActionListener(e -> timKiem());
-		cboLoai.addActionListener(e -> timKiem());
+		cboLoai.addActionListener(e -> {
+			if (!dangDatLaiBoLoc) {
+				timKiem();
+			}
+		});
 		btnThem.addActionListener(e -> themChuongTrinh());
 
 		// Lưới 6 cột: hàng 1 gồm 3 ô (mỗi ô 2 cột); hàng 2 gồm ô Loại (2 cột) và cụm nút căn phải (4 cột)

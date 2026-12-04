@@ -44,8 +44,12 @@ public class LapPhieuTiepNhanBUS {
 		return xe;
 	}
 
-	public boolean lapPhieu(PhieuTiepNhan ptn, String soDienThoai, String hoTenKhachHang, String hangXe)
+	public boolean lapPhieu(PhieuTiepNhan ptn, String soDienThoai, String hoTenKhachHang, String hangXe,
+			String loaiXe)
 			throws SQLException {
+		if (loaiXe == null || loaiXe.trim().isEmpty()) {
+			throw new SQLException("Vui lòng chọn loại xe.");
+		}
 		java.sql.Connection con = ConnectDB.getConnection();
 		boolean autoCommit = con.getAutoCommit();
 		try {
@@ -62,8 +66,14 @@ public class LapPhieuTiepNhanBUS {
 
 			Xe xe = xe_dao.timTheoBienSo(ptn.getXe().getBienSoXe());
 			if (xe == null) {
-				xe = new Xe(ptn.getXe().getBienSoXe(), null, 0, hangXe, null, 0);
+				xe = new Xe(ptn.getXe().getBienSoXe(), loaiXe.trim(), 0, hangXe, null, 0);
 				if (!xe_dao.themXe(xe)) {
+					con.rollback();
+					return false;
+				}
+			} else {
+				xe.setLoaiXe(loaiXe.trim());
+				if (!xe_dao.capNhatXe(xe)) {
 					con.rollback();
 					return false;
 				}

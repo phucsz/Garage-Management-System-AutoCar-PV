@@ -93,6 +93,7 @@ public class QuanLyDichVuGUI extends JPanel {
 	private final List<DichVu> dsDichVu = new ArrayList<>(); // toàn bộ kết quả (chia trang ở UI)
 	private int trang = 1;
 	private boolean dangNapCombo = false;
+	private boolean dangDatLaiBoLoc = false;
 
 	// ---- Thẻ tra cứu ----
 	private Input txtMa;
@@ -138,12 +139,19 @@ public class QuanLyDichVuGUI extends JPanel {
 		refresh();
 	}
 
-	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc, tải lại danh sách loại và danh sách dịch vụ. */
+	/** Gọi mỗi khi chuyển sang màn hình này: xóa bộ lọc và kết quả danh sách dịch vụ. */
 	public void refresh() {
-		txtMa.setText("");
-		cboSapXep.setSelectedIndex(0);
-		napComboLoai(); // đặt lại về "Tất cả loại dịch vụ"
-		taiLaiDanhSach();
+		dangDatLaiBoLoc = true;
+		try {
+			txtMa.setText("");
+			cboSapXep.setSelectedIndex(0);
+			napComboLoai(); // đặt lại về "Tất cả loại dịch vụ"
+		} finally {
+			dangDatLaiBoLoc = false;
+		}
+		dsDichVu.clear();
+		trang = 1;
+		hienThiTrang();
 	}
 
 	// =====================================================================
@@ -263,7 +271,11 @@ public class QuanLyDichVuGUI extends JPanel {
 				taiLaiDanhSach();
 			}
 		});
-		cboSapXep.addActionListener(e -> taiLaiDanhSach());
+		cboSapXep.addActionListener(e -> {
+			if (!dangDatLaiBoLoc) {
+				taiLaiDanhSach();
+			}
+		});
 		btnThem.addActionListener(e -> themDichVu());
 
 		JPanel hang = new JPanel(new GridBagLayout());
