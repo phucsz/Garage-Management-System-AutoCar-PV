@@ -29,4 +29,11 @@ public class BaoCaoThuNganBUS {
 		}
 		return baoCaoDAO.layThongKe(maThuNgan.trim(), tuNgay, denNgay);
 	}
+
+	public ThongKeThuNgan layThongKeTrangChu(String maThuNgan) throws SQLException {
+		if (maThuNgan == null || maThuNgan.trim().isEmpty()) {
+			throw new IllegalArgumentException("Không xác định được thu ngân đang đăng nhập.");
+		}
+		return baoCaoDAO.layThongKeTrangChu(maThuNgan.trim(), LocalDate.now());
+	}
 }

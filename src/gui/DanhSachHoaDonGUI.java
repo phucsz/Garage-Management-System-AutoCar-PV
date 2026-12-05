@@ -199,6 +199,23 @@ public class DanhSachHoaDonGUI extends JPanel {
 		taiLaiDanhSach();
 	}
 
+	public void locTheoNgayVaTrangThai(LocalDate ngay, String trangThaiDB) {
+		if (ngay == null) {
+			throw new IllegalArgumentException("Ngày tra cứu không được để trống.");
+		}
+		if (!DB_CHUA_THANH_TOAN.equals(trangThaiDB) && !DB_DA_THANH_TOAN.equals(trangThaiDB)) {
+			throw new IllegalArgumentException("Trạng thái hóa đơn không hợp lệ.");
+		}
+
+		txtMaHoaDon.setText("");
+		txtKhachHang.setText("");
+		txtBienSo.setText("");
+		dtNgayLap.setNgay(DB_CHUA_THANH_TOAN.equals(trangThaiDB) ? ngay : null);
+		dtNgayThanhToan.setNgay(DB_DA_THANH_TOAN.equals(trangThaiDB) ? ngay : null);
+		cboTrangThai.setSelectedItem(DB_DA_THANH_TOAN.equals(trangThaiDB) ? NHAN_DA : NHAN_CHO);
+		traCuu();
+	}
+
 	/**
 	 * Tìm hóa đơn theo bộ lọc. Chuỗi rỗng / null nghĩa là KHÔNG lọc theo tiêu chí đó.
 	 * @param trangThaiDB DB_CHUA_THANH_TOAN, DB_DA_THANH_TOAN hoặc null (cả hai loại)

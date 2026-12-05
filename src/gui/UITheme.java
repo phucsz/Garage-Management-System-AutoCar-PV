@@ -49,11 +49,11 @@ public final class UITheme {
 	// ĐƯỜNG DẪN ẢNH (sửa tên file cho khớp với ảnh của bạn)
 	// =====================================================================
 	public static final String IMG_DIR = "/images/";
+	public static final String IMG_VAI_TRO = IMG_DIR + "icon_vaiTro.png";
+	public static final String IMG_LOGO = IMG_DIR + "logo-3-primary.png"; 
+	public static final String IMG_AVATAR = IMG_DIR + "user_2.png"; 
 
-	public static final String IMG_LOGO = IMG_DIR + "logo-3-primary.png"; // 200 x 36
-	public static final String IMG_AVATAR = IMG_DIR + "user_2.png"; // 38 x 38
-
-	public static final String IMG_TRANG_CHU = IMG_DIR + "icon_trangChu.png"; // 18 x 18
+	public static final String IMG_TRANG_CHU = IMG_DIR + "icon_trangChu.png"; 
 	public static final String IMG_TIEP_NHAN = IMG_DIR + "icon_tiepNhan.png";
 	public static final String IMG_SUA_CHUA = IMG_DIR + "icon_suaChua.png";
 	public static final String IMG_HOA_DON = IMG_DIR + "icon_hoaDon.png";
@@ -66,7 +66,7 @@ public final class UITheme {
 	public static final String IMG_CA_NHAN = IMG_DIR + "icon_caNhan.png";
 	public static final String IMG_DANG_XUAT = IMG_DIR + "icon_dangXuat.png";
 
-	public static final String IMG_TIM_KIEM = IMG_DIR + "icon_timKiem.png"; // 16 x 16
+	public static final String IMG_TIM_KIEM = IMG_DIR + "icon_timKiem.png"; 
 	public static final String IMG_THEM = IMG_DIR + "icon_them.png";
 	public static final String IMG_THEM_XANH = IMG_DIR + "icon_plus_xanh.png";
 	public static final String IMG_QUAY_LAI = IMG_DIR + "icon_quayLai.png";

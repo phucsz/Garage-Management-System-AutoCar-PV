@@ -25,4 +25,8 @@ public class BaoCaoQuanLyBUS {
 		}
 		return baoCaoDAO.layThongKe(tuNgay, denNgay);
 	}
+
+	public ThongKeQuanLy layThongKeTrangChu() throws SQLException {
+		return baoCaoDAO.layThongKeTrangChu(LocalDate.now());
+	}
 }

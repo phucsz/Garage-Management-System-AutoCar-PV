@@ -24,6 +24,16 @@ public class BaoCaoThuNganDAO {
 		return new ThongKeThuNgan(tongDoanhThu, tongHoaDonDaThanhToan, doanhThuTheoNgay);
 	}
 
+	public ThongKeThuNgan layThongKeTrangChu(String maThuNgan, LocalDate homNay)
+			throws SQLException {
+		double tongDoanhThu = tinhTongDoanhThu(maThuNgan, homNay, homNay);
+		long tongHoaDonDaThanhToan = demHoaDonDaThanhToan(maThuNgan, homNay, homNay);
+		// Hóa đơn chưa thanh toán chưa được gán cho một thu ngân cụ thể.
+		long tongHoaDonChoThanhToan = demHoaDonChoThanhToan(homNay);
+		return new ThongKeThuNgan(tongDoanhThu, tongHoaDonDaThanhToan,
+				List.of(), tongHoaDonChoThanhToan);
+	}
+
 	private double tinhTongDoanhThu(String maThuNgan, LocalDate tuNgay, LocalDate denNgay)
 			throws SQLException {
 		StringBuilder sql = taoTruyVanDoanhThu("SELECT COALESCE(SUM(CASE "
@@ -53,6 +63,21 @@ public class BaoCaoThuNganDAO {
 			try (ResultSet rs = stmt.executeQuery()) {
 				if (!rs.next()) {
 					throw new SQLException("Không thể đếm hóa đơn đã thanh toán của thu ngân.");
+				}
+				return rs.getLong("soLuong");
+			}
+		}
+	}
+
+	private long demHoaDonChoThanhToan(LocalDate homNay) throws SQLException {
+		StringBuilder sql = new StringBuilder("SELECT COUNT_BIG(*) AS soLuong FROM HoaDon "
+				+ "WHERE trangThai = N'Chưa thanh toán'");
+		List<Timestamp> thamSoNgay = themDieuKienNgay(sql, "ngayLap", homNay, homNay);
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql.toString())) {
+			ganThamSoNgay(stmt, thamSoNgay, 1);
+			try (ResultSet rs = stmt.executeQuery()) {
+				if (!rs.next()) {
+					throw new SQLException("Không thể đếm hóa đơn đang chờ thanh toán hôm nay.");
 				}
 				return rs.getLong("soLuong");
 			}

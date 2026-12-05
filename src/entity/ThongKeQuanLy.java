@@ -12,15 +12,28 @@ public class ThongKeQuanLy {
 	private final long tongHoaDonDaThanhToan;
 	private final List<DoanhThuTheoNgay> doanhThuTheoNgay;
 	private final List<DichVuSuDung> topDichVu;
+	private final long congViecChoPhanCong;
+	private final long yeuCauXuatKhoChoDuyet;
+	private final long phuTungHetHang;
 
 	public ThongKeQuanLy(double tongDoanhThu, long tongPhieuTiepNhan, long tongPhieuSuaChua,
 			long tongHoaDonDaThanhToan, List<DoanhThuTheoNgay> doanhThuTheoNgay, List<DichVuSuDung> topDichVu) {
+		this(tongDoanhThu, tongPhieuTiepNhan, tongPhieuSuaChua, tongHoaDonDaThanhToan,
+				doanhThuTheoNgay, topDichVu, 0, 0, 0);
+	}
+
+	public ThongKeQuanLy(double tongDoanhThu, long tongPhieuTiepNhan, long tongPhieuSuaChua,
+			long tongHoaDonDaThanhToan, List<DoanhThuTheoNgay> doanhThuTheoNgay, List<DichVuSuDung> topDichVu,
+			long congViecChoPhanCong, long yeuCauXuatKhoChoDuyet, long phuTungHetHang) {
 		this.tongDoanhThu = tongDoanhThu;
 		this.tongPhieuTiepNhan = tongPhieuTiepNhan;
 		this.tongPhieuSuaChua = tongPhieuSuaChua;
 		this.tongHoaDonDaThanhToan = tongHoaDonDaThanhToan;
 		this.doanhThuTheoNgay = Collections.unmodifiableList(new ArrayList<>(doanhThuTheoNgay));
 		this.topDichVu = Collections.unmodifiableList(new ArrayList<>(topDichVu));
+		this.congViecChoPhanCong = congViecChoPhanCong;
+		this.yeuCauXuatKhoChoDuyet = yeuCauXuatKhoChoDuyet;
+		this.phuTungHetHang = phuTungHetHang;
 	}
 
 	public double getTongDoanhThu() {
@@ -45,6 +58,18 @@ public class ThongKeQuanLy {
 
 	public List<DichVuSuDung> getTopDichVu() {
 		return topDichVu;
+	}
+
+	public long getCongViecChoPhanCong() {
+		return congViecChoPhanCong;
+	}
+
+	public long getYeuCauXuatKhoChoDuyet() {
+		return yeuCauXuatKhoChoDuyet;
+	}
+
+	public long getPhuTungHetHang() {
+		return phuTungHetHang;
 	}
 
 	public static class DoanhThuTheoNgay {

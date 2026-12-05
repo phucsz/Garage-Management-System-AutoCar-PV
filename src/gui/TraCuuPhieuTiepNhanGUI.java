@@ -129,6 +129,22 @@ public class TraCuuPhieuTiepNhanGUI extends JPanel {
 		traCuu();
 	}
 
+	public void traCuuHomNayCuaNhanVien(String maNhanVien) {
+		if (maNhanVien == null || maNhanVien.trim().isEmpty()) {
+			throw new IllegalArgumentException("Không xác định được tiếp nhận viên đang đăng nhập.");
+		}
+		LocalDate homNay = LocalDate.now();
+		txtMaPhieu.setText("");
+		txtBienSo.setText("");
+		txtKhachHang.setText("");
+		txtTuNgay.setText(homNay.format(FMT_NGAY));
+		txtDenNgay.setText(homNay.format(FMT_NGAY));
+		txtMaNV.setText(maNhanVien.trim());
+		daTraCuu = true;
+		trang = 1;
+		traCuu();
+	}
+
 	// =====================================================================
 	// TIÊU ĐỀ TRANG
 	// =====================================================================

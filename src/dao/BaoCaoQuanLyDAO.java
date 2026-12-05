@@ -26,6 +26,31 @@ public class BaoCaoQuanLyDAO {
 				tongHoaDonDaThanhToan, doanhThuTheoNgay, topDichVu);
 	}
 
+	public ThongKeQuanLy layThongKeTrangChu(LocalDate homNay) throws SQLException {
+		if (homNay == null) {
+			throw new IllegalArgumentException("Ngày thống kê không được để trống.");
+		}
+
+		double doanhThuHomNay = tinhTongDoanhThu(homNay, homNay);
+		long congViecChoPhanCong = demSoLuong(
+				"SELECT COUNT_BIG(*) AS soLuong FROM PhieuTiepNhan WHERE trangThai = N'Chờ phân công'",
+				"Không thể đếm công việc chờ phân công.");
+		long yeuCauXuatKhoChoDuyet = demSoLuong(
+				"SELECT COUNT_BIG(*) AS soLuong FROM PhieuYeuCauXuatKho WHERE trangThai = N'Chờ duyệt'",
+				"Không thể đếm yêu cầu xuất kho chờ duyệt.");
+		long phuTungHetHang = demSoLuong(
+				"SELECT COUNT_BIG(*) AS soLuong FROM ("
+						+ "SELECT pt.maPhuTung FROM PhuTung pt "
+						+ "LEFT JOIN LoPhuTung lo ON lo.maPhuTung = pt.maPhuTung "
+						+ "GROUP BY pt.maPhuTung "
+						+ "HAVING COALESCE(SUM(lo.soLuongTon), 0) <= 0"
+						+ ") AS phuTungHetHang",
+				"Không thể đếm phụ tùng hết hàng.");
+
+		return new ThongKeQuanLy(doanhThuHomNay, 0, 0, 0, List.of(), List.of(),
+				congViecChoPhanCong, yeuCauXuatKhoChoDuyet, phuTungHetHang);
+	}
+
 	private double tinhTongDoanhThu(LocalDate tuNgay, LocalDate denNgay) throws SQLException {
 		StringBuilder sql = taoTruyVanDoanhThu("SELECT COALESCE(SUM(CASE "
 				+ "WHEN tong.truocThue + tong.tienThue - giam.soTienGiam > 0 "
@@ -135,6 +160,16 @@ public class BaoCaoQuanLyDAO {
 				}
 				return rs.getLong("soLuong");
 			}
+		}
+	}
+
+	private long demSoLuong(String sql, String thongBaoLoi) throws SQLException {
+		try (PreparedStatement stmt = getConnection().prepareStatement(sql);
+				ResultSet rs = stmt.executeQuery()) {
+			if (!rs.next()) {
+				throw new SQLException(thongBaoLoi);
+			}
+			return rs.getLong("soLuong");
 		}
 	}
 

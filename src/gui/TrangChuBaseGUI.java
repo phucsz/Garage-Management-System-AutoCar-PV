@@ -164,7 +164,7 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 			}
 		}
 		if (!dsCard.contains(KEY_CA_NHAN)) {
-			themCard(KEY_CA_NHAN, taoPanelTam("Thông tin cá nhân", "Màn hình đang được xây dựng."));
+			themCard(KEY_CA_NHAN, new XemThongTinCaNhanGUI(() -> hienThi(KEY_TRANG_CHU)));
 		}
 		installShortcuts();
 		hienThi(menu[0].key);
