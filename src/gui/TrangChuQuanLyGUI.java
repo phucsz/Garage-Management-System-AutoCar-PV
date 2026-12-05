@@ -96,7 +96,7 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	private Timer timerDongHo;
 
 	public TrangChuQuanLyGUI(NhanVien nv) {
-		super(nv.getHoTenNV(), "Quản lý", MENU);
+		super(nv, "Quản lý", MENU);
 		tenQuanLy = nv.getHoTenNV();
 
 		themCard(KEY_TRANG_CHU, taoTrangChu());

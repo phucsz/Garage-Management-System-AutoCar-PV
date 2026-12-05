@@ -91,4 +91,18 @@ public class TaiKhoanDAO {
 		stmt.setString(2, maNV);
 		return stmt.executeUpdate() > 0;
 	}
+
+	public boolean doiMatKhau(String maNV, String matKhauHienTai, String matKhauMoi) throws SQLException {
+		ConnectDB.getInstance();
+		Connection con = ConnectDB.getConnection();
+		String sql = "UPDATE TaiKhoan SET matKhau = ENCRYPTBYPASSPHRASE('123', ?) "
+				+ "WHERE tenDangNhap = ? "
+				+ "AND CONVERT(VARCHAR(100), DECRYPTBYPASSPHRASE('123', matKhau)) = ?";
+		try (PreparedStatement stmt = con.prepareStatement(sql)) {
+			stmt.setString(1, matKhauMoi);
+			stmt.setString(2, maNV);
+			stmt.setString(3, matKhauHienTai);
+			return stmt.executeUpdate() == 1;
+		}
+	}
 }

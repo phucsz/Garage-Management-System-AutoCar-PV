@@ -28,6 +28,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.net.URL;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -50,6 +51,9 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.text.JTextComponent;
 
+import business.XemThongTinCaNhanBUS;
+import entity.ThongTinCaNhan;
+
 /**
  * Màn hình THÔNG TIN CÁ NHÂN - DÙNG CHUNG cho cả 4 vai trò (Quản lý, Tiếp nhận viên, Kỹ thuật viên, Thu ngân).
  * Nhúng vào CardLayout của trang chủ, mở từ nút "Xem thông tin cá nhân" ở cuối sidebar (khóa KEY_CA_NHAN).
@@ -68,7 +72,7 @@ import javax.swing.text.JTextComponent;
  * Ánh xạ CSDL (QuanLyGaraOto_v3): NhanVien (hoTenNV, noiSinh, ngaySinh, gioiTinh, CCCD, sdt, diaChi, email,
  * trangThai) + TaiKhoan (tenDangNhap = maNV, matKhau VARBINARY, maVaiTro) + VaiTro (tenVaiTro).
  *
- * KHÔNG có dữ liệu mẫu. Các hàm "TODO" (DAO): layThongTinNhanVien, capNhatThongTinLienHe, doiMatKhau.
+ * Thông tin hồ sơ và thao tác cập nhật được xử lý qua BUS/DAO.
  */
 public class XemThongTinCaNhanGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -96,12 +100,13 @@ public class XemThongTinCaNhanGUI extends JPanel {
 	private static final String TT_DANG_LAM_VIEC = "Đang làm việc";
 	/** Độ dài tối thiểu của mật khẩu mới. */
 	private static final int MIN_DO_DAI_MAT_KHAU = 6;
+	private static final int MAX_DO_DAI_MAT_KHAU = 100;
 
 	private static final Color NEN_BANNER = new Color(27, 43, 78);
 	private static final DateTimeFormatter FMT_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final Color MAU_TIEU_DE = new Color(30, 40, 70);
 
-	/** Thông tin nhân viên. TODO: có thể thay bằng entity.NhanVien (JOIN TaiKhoan, VaiTro). */
+	/** Dữ liệu hồ sơ đã tải để hiển thị và khôi phục thông tin liên hệ đã lưu. */
 	private static class ThongTinRow {
 		final String maNV, hoTen, gioiTinh, noiSinh, cccd, sdt, email, diaChi, trangThai, tenVaiTro;
 		final LocalDate ngaySinh;
@@ -123,6 +128,7 @@ public class XemThongTinCaNhanGUI extends JPanel {
 	}
 
 	private final Runnable veTrangChu;
+	private final XemThongTinCaNhanBUS thongTinBUS = new XemThongTinCaNhanBUS();
 	private String maNV = "";
 	private ThongTinRow thongTin = null; // dữ liệu đã lưu trong CSDL
 	private boolean hienCCCD = false;
@@ -176,51 +182,61 @@ public class XemThongTinCaNhanGUI extends JPanel {
 	 * @param maNV mã nhân viên (cũng là tên đăng nhập)
 	 */
 	public void setNguoiDung(String maNV) {
-		this.maNV = maNV == null ? "" : maNV;
+		this.maNV = maNV == null ? "" : maNV.trim();
 	}
 
 	/** Gọi mỗi khi chuyển sang màn hình này: tải lại thông tin nhân viên từ CSDL, bỏ mọi chỉnh sửa dang dở. */
 	public void refresh() {
-		thongTin = maNV.isEmpty() ? null : layThongTinNhanVien(maNV);
+		thongTin = null;
+		if (!maNV.isEmpty()) {
+			try {
+				thongTin = layThongTinNhanVien(maNV);
+				if (thongTin == null) {
+					JOptionPane.showMessageDialog(this, "Không tìm thấy hồ sơ nhân viên đang đăng nhập.",
+							"Thông báo", JOptionPane.WARNING_MESSAGE);
+				}
+			} catch (SQLException e) {
+				JOptionPane.showMessageDialog(this, "Không thể tải thông tin cá nhân:\n" + e.getMessage(),
+						"Lỗi cơ sở dữ liệu", JOptionPane.ERROR_MESSAGE);
+			}
+		}
 		hienCCCD = false;
 		hienThiThongTin();
 	}
 
 	// =====================================================================
-	// TODO: KẾT NỐI CƠ SỞ DỮ LIỆU (DAO) - BẠN CHỈ CẦN SỬA CÁC HÀM TRONG KHỐI NÀY
+	// NGHIỆP VỤ HỒ SƠ
 	// =====================================================================
 
-	/**
-	 * Thông tin nhân viên đang đăng nhập; null nếu không tìm thấy.
-	 * Gợi ý: NhanVien WHERE maNV = ?  JOIN TaiKhoan (tenDangNhap = maNV) JOIN VaiTro (maVaiTro) -> tenVaiTro.
-	 * TODO: return new ThongTinRow(maNV, hoTenNV, ngaySinh.toLocalDate(), gioiTinh, noiSinh, CCCD, sdt, email,
-	 * diaChi, trangThai, tenVaiTro);   (ngaySinh trong CSDL là DATETIME, có thể null)
-	 */
-	private ThongTinRow layThongTinNhanVien(String maNV) {
-		return null;
+	private ThongTinRow layThongTinNhanVien(String maNV) throws SQLException {
+		ThongTinCaNhan row = thongTinBUS.layThongTinNhanVien(maNV);
+		if (row == null) {
+			return null;
+		}
+		return new ThongTinRow(row.getMaNV(), row.getHoTenNV(), row.getNgaySinh(), row.getGioiTinh(),
+				row.getNoiSinh(), row.getCccd(), row.getSdt(), row.getEmail(), row.getDiaChi(),
+				row.getTrangThai(), row.getTenVaiTro());
 	}
 
 	/**
-	 * Cập nhật thông tin liên hệ: UPDATE NhanVien SET sdt = ?, email = ?, diaChi = ? WHERE maNV = ?
+	 * Cập nhật thông tin liên hệ, chuỗi rỗng của email/địa chỉ được lưu thành NULL.
 	 * @param email   chuỗi rỗng nghĩa là không có email (nên lưu NULL)
 	 * @param diaChi  chuỗi rỗng nghĩa là không có địa chỉ (nên lưu NULL)
 	 * @return true nếu cập nhật thành công
 	 */
-	private boolean capNhatThongTinLienHe(String maNV, String sdt, String email, String diaChi) {
-		// TODO: return nhanVienDAO.capNhatLienHe(maNV, sdt, email, diaChi);
-		return false;
+	private boolean capNhatThongTinLienHe(String maNV, String sdt, String email, String diaChi)
+			throws SQLException {
+		return thongTinBUS.capNhatThongTinLienHe(maNV, sdt, email, diaChi);
 	}
 
 	/**
-	 * Đổi mật khẩu: kiểm tra mật khẩu hiện tại (so sánh với TaiKhoan.matKhau theo cách bạn đã mã hóa lúc tạo
-	 * tài khoản) rồi UPDATE TaiKhoan SET matKhau = <mật khẩu mới đã mã hóa> WHERE tenDangNhap = maNV.
-	 * Cột matKhau là VARBINARY nên lưu giá trị băm, KHÔNG lưu mật khẩu thô.
+	 * Đổi mật khẩu theo cơ chế mã hóa tài khoản hiện có; không lưu mật khẩu thô.
 	 * @return null nếu đổi thành công; ngược lại là thông báo lỗi để hiển thị
 	 *         (ví dụ "Mật khẩu hiện tại không đúng!")
 	 */
-	private String doiMatKhau(String maNV, String matKhauHienTai, String matKhauMoi) {
-		// TODO: return taiKhoanDAO.doiMatKhau(maNV, matKhauHienTai, matKhauMoi);
-		return "Chưa kết nối CSDL.";
+	private String doiMatKhau(String maNV, String matKhauHienTai, String matKhauMoi)
+			throws SQLException {
+		return thongTinBUS.doiMatKhau(maNV, matKhauHienTai, matKhauMoi);
 	}
 
 	// =====================================================================
@@ -650,15 +666,23 @@ public class XemThongTinCaNhanGUI extends JPanel {
 			return;
 		}
 
-		if (capNhatThongTinLienHe(thongTin.maNV, sdt, email, diaChi)) {
-			// Cập nhật bản "đã lưu" để nút "Hủy thay đổi" trả về thông tin mới này
-			thongTin = new ThongTinRow(thongTin.maNV, thongTin.hoTen, thongTin.ngaySinh, thongTin.gioiTinh,
-					thongTin.noiSinh, thongTin.cccd, sdt, email, diaChi, thongTin.trangThai, thongTin.tenVaiTro);
-			hienThiThongTin();
-			JOptionPane.showMessageDialog(this, "Đã cập nhật thông tin liên hệ.", "Thông báo",
-					JOptionPane.INFORMATION_MESSAGE);
-		} else {
-			JOptionPane.showMessageDialog(this, "Cập nhật thông tin thất bại!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+		try {
+			if (capNhatThongTinLienHe(thongTin.maNV, sdt, email, diaChi)) {
+				thongTin = new ThongTinRow(thongTin.maNV, thongTin.hoTen, thongTin.ngaySinh, thongTin.gioiTinh,
+						thongTin.noiSinh, thongTin.cccd, sdt, email, diaChi, thongTin.trangThai, thongTin.tenVaiTro);
+				hienThiThongTin();
+				JOptionPane.showMessageDialog(this, "Đã cập nhật thông tin liên hệ.", "Thông báo",
+						JOptionPane.INFORMATION_MESSAGE);
+			} else {
+				JOptionPane.showMessageDialog(this, "Cập nhật thông tin thất bại!", "Lỗi",
+						JOptionPane.ERROR_MESSAGE);
+			}
+		} catch (IllegalArgumentException e) {
+			JOptionPane.showMessageDialog(this, e.getMessage(), "Thông tin không hợp lệ",
+					JOptionPane.WARNING_MESSAGE);
+		} catch (SQLException e) {
+			JOptionPane.showMessageDialog(this, "Không thể cập nhật thông tin liên hệ:\n" + e.getMessage(),
+					"Lỗi cơ sở dữ liệu", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -749,6 +773,10 @@ public class XemThongTinCaNhanGUI extends JPanel {
 				canhBao("Mật khẩu mới phải có ít nhất " + MIN_DO_DAI_MAT_KHAU + " ký tự!", oMoi);
 				return;
 			}
+			if (moi.length() > MAX_DO_DAI_MAT_KHAU) {
+				canhBao("Mật khẩu mới không được vượt quá " + MAX_DO_DAI_MAT_KHAU + " ký tự!", oMoi);
+				return;
+			}
 			if (moi.equals(hienTai)) {
 				canhBao("Mật khẩu mới phải khác mật khẩu hiện tại!", oMoi);
 				return;
@@ -757,13 +785,18 @@ public class XemThongTinCaNhanGUI extends JPanel {
 				canhBao("Xác nhận mật khẩu mới không khớp!", oXacNhan);
 				return;
 			}
-			String loi = doiMatKhau(maNV, hienTai, moi);
-			if (loi == null) {
-				JOptionPane.showMessageDialog(this, "Đã đổi mật khẩu thành công.", "Thông báo",
-						JOptionPane.INFORMATION_MESSAGE);
-				dispose();
-			} else {
-				JOptionPane.showMessageDialog(this, loi, "Đổi mật khẩu thất bại", JOptionPane.ERROR_MESSAGE);
+			try {
+				String loi = doiMatKhau(maNV, hienTai, moi);
+				if (loi == null) {
+					JOptionPane.showMessageDialog(this, "Đã đổi mật khẩu thành công.", "Thông báo",
+							JOptionPane.INFORMATION_MESSAGE);
+					dispose();
+				} else {
+					JOptionPane.showMessageDialog(this, loi, "Đổi mật khẩu thất bại", JOptionPane.ERROR_MESSAGE);
+				}
+			} catch (SQLException e) {
+				JOptionPane.showMessageDialog(this, "Không thể đổi mật khẩu:\n" + e.getMessage(),
+						"Lỗi cơ sở dữ liệu", JOptionPane.ERROR_MESSAGE);
 			}
 		}
 

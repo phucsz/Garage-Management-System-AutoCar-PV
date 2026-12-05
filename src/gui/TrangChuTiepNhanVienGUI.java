@@ -79,7 +79,7 @@ public class TrangChuTiepNhanVienGUI extends TrangChuBaseGUI {
 	private Timer timerDongHo;
 
 	public TrangChuTiepNhanVienGUI(NhanVien nv) throws SQLException {
-		super(nv.getHoTenNV(), "Tiếp nhận viên", MENU);
+		super(nv, "Tiếp nhận viên", MENU);
 		tenNhanVien = nv.getHoTenNV();
 		maNhanVien = nv.getMaNV();
 

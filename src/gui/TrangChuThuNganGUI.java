@@ -79,7 +79,7 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 	private Timer timerDongHo;
 
 	public TrangChuThuNganGUI(NhanVien nv) {
-		super(nv.getHoTenNV(), "Thu ngân", MENU);
+		super(nv, "Thu ngân", MENU);
 		tenThuNgan = nv.getHoTenNV();
 		maThuNgan = nv.getMaNV();
 

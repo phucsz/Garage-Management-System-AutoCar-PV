@@ -110,6 +110,8 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 	private final JPanel content = new JPanel(cardLayout);
 
 	private final MucMenu[] menu;
+	private NhanVien nhanVienDangNhap;
+	private XemThongTinCaNhanGUI thongTinCaNhanGUI;
 	/** Nút menu theo khóa card (giữ thứ tự thêm vào). */
 	private final Map<String, SidebarButton> dsNut = new LinkedHashMap<>();
 	/** Các khóa của mục menu chính (dùng cho phím tắt Ctrl+1..9). */
@@ -141,6 +143,11 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 		p.add(content, BorderLayout.CENTER);
 	}
 
+	protected TrangChuBaseGUI(NhanVien nhanVien, String vaiTro, MucMenu[] menu) {
+		this(nhanVien.getHoTenNV(), vaiTro, menu);
+		this.nhanVienDangNhap = nhanVien;
+	}
+
 	// =====================================================================
 	// API DÀNH CHO LỚP CON
 	// =====================================================================
@@ -164,7 +171,13 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 			}
 		}
 		if (!dsCard.contains(KEY_CA_NHAN)) {
-			themCard(KEY_CA_NHAN, new XemThongTinCaNhanGUI(() -> hienThi(KEY_TRANG_CHU)));
+			if (nhanVienDangNhap == null) {
+				themCard(KEY_CA_NHAN, taoPanelTam("Thông tin cá nhân", "Không xác định được người dùng."));
+			} else {
+				thongTinCaNhanGUI = new XemThongTinCaNhanGUI(() -> hienThi(KEY_TRANG_CHU));
+				thongTinCaNhanGUI.setNguoiDung(nhanVienDangNhap.getMaNV());
+				themCard(KEY_CA_NHAN, thongTinCaNhanGUI);
+			}
 		}
 		installShortcuts();
 		hienThi(menu[0].key);
@@ -209,6 +222,9 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 	 */
 	public void hienThi(String cardKey, String menuKey) {
 		onHienThi(cardKey);
+		if (KEY_CA_NHAN.equals(cardKey) && thongTinCaNhanGUI != null) {
+			thongTinCaNhanGUI.refresh();
+		}
 		cardLayout.show(content, cardKey);
 		for (Map.Entry<String, SidebarButton> en : dsNut.entrySet()) {
 			en.getValue().setActive(en.getKey().equals(menuKey));
