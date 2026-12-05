@@ -66,9 +66,6 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
     private static final MucMenu[] MENU = {
         new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
         new MucMenu(KEY_DS_CONG_VIEC, "Danh Sách Công Việc", ICON_DS_CONG_VIEC),
-        //new MucMenu(KEY_SUA_CHUA, "Lập Phiếu Sửa Chữa", ICON_SUA_CHUA),
-        //new MucMenu(KEY_CONG_VIEC_PHU_TRACH, "Công Việc Phụ Trách", ICON_CONG_VIEC_PHU_TRACH),
-        //new MucMenu(KEY_YEU_CAU_XUAT_KHO, "Yêu Cầu Xuất Kho", ICON_YEU_CAU_XUAT_KHO),
         new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO)
     };
 
@@ -84,6 +81,7 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
     private final DanhSachCongViecGUI danhSachGUI;
     private final TheoDoiCongViecGUI theoDoiGUI;
     private final LapPhieuSuaChuaGUI lapPhieuGUI;
+    private final BaoCaoKyThuatVienGUI baoCaoGUI;
 
     // =========================================================
     // 5. THÀNH PHẦN GIAO DIỆN
@@ -121,18 +119,13 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         danhSachGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
         theoDoiGUI.setKyThuatVien(nv.getMaNV(), nv.getHoTenNV());
         lapPhieuGUI.setKyThuatVien(nv.getMaNV());
+        baoCaoGUI = new BaoCaoKyThuatVienGUI(nv);
 
         themCard(KEY_DS_CONG_VIEC, danhSachGUI);
         themCard(KEY_THEO_DOI_CONG_VIEC, theoDoiGUI);
         themCard(KEY_SUA_CHUA, lapPhieuGUI);
-        
-        
-        
-        themCard(
-                KEY_BAO_CAO,
-                new BaoCaoThongKeGUI()
-        );
-        
+        themCard(KEY_BAO_CAO, baoCaoGUI);
+
         hoanTat();
 
         khoiDongDongHo();
@@ -148,6 +141,9 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
         }
         if (KEY_SUA_CHUA.equals(key)) {
             lapPhieuGUI.refresh();
+        }
+        if (KEY_BAO_CAO.equals(key)) {
+            baoCaoGUI.datLai();
         }
     }
 

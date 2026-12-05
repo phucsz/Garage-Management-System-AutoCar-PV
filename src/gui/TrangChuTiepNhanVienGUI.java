@@ -40,6 +40,7 @@ public class TrangChuTiepNhanVienGUI extends TrangChuBaseGUI {
 	private final LapPhieuTiepNhanGUI lapPhieuGUI;
 	private final TraCuuPhieuTiepNhanGUI traCuuGUI;
 	private final KhachHangVaXeGUI khachHangVaXeGUI;
+	private final BaoCaoTiepNhanVienGUI baoCaoGUI;
 
 	public TrangChuTiepNhanVienGUI(NhanVien nv) throws SQLException {
 		super(nv.getHoTenNV(), "Tiếp nhận viên", MENU);
@@ -48,10 +49,12 @@ public class TrangChuTiepNhanVienGUI extends TrangChuBaseGUI {
 		lapPhieuGUI = new LapPhieuTiepNhanGUI(nv, () -> hienThi(KEY_TRA_CUU_TIEP_NHAN, KEY_TIEP_NHAN));
 		traCuuGUI = new TraCuuPhieuTiepNhanGUI(() -> hienThi(KEY_TIEP_NHAN));
 		khachHangVaXeGUI = new KhachHangVaXeGUI(() -> hienThi(KEY_TRANG_CHU));
+		baoCaoGUI = new BaoCaoTiepNhanVienGUI(nv);
 
 		themCard(KEY_TIEP_NHAN, lapPhieuGUI);
 		themCard(KEY_TRA_CUU_TIEP_NHAN, traCuuGUI);
 		themCard(KEY_KHACH_HANG, khachHangVaXeGUI);
+		themCard(KEY_BAO_CAO, baoCaoGUI);
 		// themCard(KEY_KHACH_HANG, new KhachHangGUI());
 		// themCard(KEY_SUA_CHUA, new LapPhieuSuaChuaGUI());
 
@@ -68,6 +71,8 @@ public class TrangChuTiepNhanVienGUI extends TrangChuBaseGUI {
 			} // cập nhật mã phiếu / ngày / giờ
 		} else if (KEY_TRA_CUU_TIEP_NHAN.equals(key)) {
 			traCuuGUI.datLai(); // mặc định tra cứu các phiếu trong ngày hôm nay
+		} else if (KEY_BAO_CAO.equals(key)) {
+			baoCaoGUI.datLai();
 		}
 		
 		if (KEY_KHACH_HANG.equals(key)) {

@@ -75,6 +75,21 @@ public final class UITheme {
 	public static final String IMG_XEM = IMG_DIR + "icon_xem.png";
 	public static final String IMG_IN = IMG_DIR + "icon_in.png";
 	public static final String IMG_DAT_LAI = IMG_DIR + "icon_datLai.png";
+	
+	//Icon cho báo cao thống kê
+	public static final String IMG_DOANH_THU = IMG_DIR + "icon_tongDoanhThu.png";
+	public static final String IMG_TONG_PTN = IMG_DIR + "icon_tongPTN.png";
+	public static final String IMG_TONG_PSC = IMG_DIR + "icon_tongPSC.png";
+	
+	public static final String IMG_XE_TN = IMG_DIR + "icon_XeTN.png";
+	public static final String IMG_KH_TN = IMG_DIR + "icon_soKHTN.png";
+	
+	public static final String IMG_DC_PHAN_CONG = IMG_DIR + "icon_dcPhanCong.png";
+	public static final String IMG_HOAN_THANH = IMG_DIR + "icon_daHoanThanh.png";
+	public static final String IMG_DANG_TT = IMG_DIR + "icon_dangThucHien.png";
+	public static final String IMG_CHO_BD = IMG_DIR + "icon_choBatDau.png";
+	
+	public static final String IMG_HD_TT = IMG_DIR + "icon_hdThanhToan.png";
 
 	// =====================================================================
 	// KÍCH THƯỚC

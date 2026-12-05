@@ -1,7 +1,6 @@
 package gui;
 
 import static gui.UITheme.*;
-import javax.swing.SwingUtilities;
 
 import entity.NhanVien;
 
@@ -24,6 +23,7 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 	public static final String KEY_CHI_TIET_THANH_TOAN = "chitietthanhtoan";
 	private final DanhSachHoaDonGUI danhSachGUI;
 	private final ThanhToanHoaDonGUI thanhToanGUI;
+	private final BaoCaoThuNganGUI baoCaoGUI;
 
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
@@ -35,6 +35,7 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 
 		thanhToanGUI = new ThanhToanHoaDonGUI(() -> hienThi(KEY_THANH_TOAN));
 		thanhToanGUI.setThuNgan(nv.getMaNV()); // thu ngân đang đăng nhập
+		baoCaoGUI = new BaoCaoThuNganGUI(nv);
 		danhSachGUI = new DanhSachHoaDonGUI(
 		        () -> hienThi(KEY_TRANG_CHU),
 		        maHD -> { // nút "Thanh toán"
@@ -47,6 +48,7 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 		        });
 		themCard(KEY_THANH_TOAN, danhSachGUI);
 		themCard(KEY_CHI_TIET_THANH_TOAN, thanhToanGUI);
+		themCard(KEY_BAO_CAO, baoCaoGUI);
 
 		hoanTat();
 	}
@@ -56,6 +58,8 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 	        danhSachGUI.refresh();
 	    } else if (KEY_CHI_TIET_THANH_TOAN.equals(key)) {
 	        thanhToanGUI.refresh();
+	    } else if (KEY_BAO_CAO.equals(key)) {
+	        baoCaoGUI.datLai();
 	    }
 	}
 }

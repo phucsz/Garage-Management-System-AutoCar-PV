@@ -49,13 +49,13 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	private final TraCuuPhieuNhapKhoGUI traCuuPhieuNhapGUI;
 	private final KhuyenMaiGUI khuyenMaiGUI;
 	private final DuyetYeuCauXuatKhoGUI yeuCauXuatKhoGUI;
+	private final BaoCaoQuanLyGUI baoCaoThongKeGUI;
 	
 
 	
 	public TrangChuQuanLyGUI(NhanVien nv) {
 		super(nv.getHoTenNV(), "Quản lý", MENU);
 
-		// Màn hình đã làm xong thì đăng ký vào CardLayout; các mục còn lại tự có panel tạm.
 		nhanVienGUI = new NhanVienGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_NHAN_VIEN, nhanVienGUI);
 		
@@ -85,6 +85,9 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 		khuyenMaiGUI = new KhuyenMaiGUI(() -> hienThi(KEY_TRANG_CHU));
 		themCard(KEY_KHUYEN_MAI, khuyenMaiGUI);
 
+		baoCaoThongKeGUI = new BaoCaoQuanLyGUI();
+		themCard(KEY_BAO_CAO, baoCaoThongKeGUI);
+		
 		hoanTat();
 	}
 
