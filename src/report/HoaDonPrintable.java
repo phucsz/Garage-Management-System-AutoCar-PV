@@ -198,8 +198,8 @@ public final class HoaDonPrintable implements Printable {
 		g.setFont(SMALL);
 		g.setColor(MUTED);
 		int brandX = logo == null ? 0 : 68;
-		g.drawString("Địa chỉ: chưa cấu hình", brandX, 29);
-		g.drawString("Điện thoại: chưa cấu hình", brandX, 41);
+		g.drawString("Địa chỉ: 12 Nguyễn Văn Bảo, phường Hạnh Thông", brandX, 29);
+		g.drawString("Điện thoại: 0949101885", brandX, 41);
 
 		g.setFont(TITLE);
 		g.setColor(NAVY);
