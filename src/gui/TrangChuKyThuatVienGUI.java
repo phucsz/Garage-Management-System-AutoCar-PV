@@ -57,7 +57,8 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
 			new MucMenu(KEY_DS_CONG_VIEC, "Danh Sách Công Việc", ICON_DS_CONG_VIEC),
-			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
+			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO),
+			new MucMenu(KEY_TRO_LY_AI, "Trợ lý AI", IMG_TRO_LY) };
 
 	private final String tenKyThuatVien;
 	private final String maKyThuatVien;
@@ -65,6 +66,8 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
 	private final TheoDoiCongViecGUI theoDoiGUI;
 	private final LapPhieuSuaChuaGUI lapPhieuGUI;
 	private final BaoCaoKyThuatVienGUI baoCaoGUI;
+	private final ChatbotGUI troLyAI;
+	
 	private final BaoCaoKyThuatVienBUS baoCaoBUS = new BaoCaoKyThuatVienBUS();
 
 	private JLabel lblDongHo;
@@ -103,7 +106,10 @@ public class TrangChuKyThuatVienGUI extends TrangChuBaseGUI {
 		themCard(KEY_THEO_DOI_CONG_VIEC, theoDoiGUI);
 		themCard(KEY_SUA_CHUA, lapPhieuGUI);
 		themCard(KEY_BAO_CAO, baoCaoGUI);
-
+		
+		troLyAI = new ChatbotGUI("KYTHUATVIEN");
+		themCard(KEY_TRO_LY_AI, troLyAI);
+		
 		hoanTat();
 		khoiDongDongHo();
 	}

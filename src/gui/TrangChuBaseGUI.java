@@ -6,6 +6,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GradientPaint;
@@ -17,6 +18,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.net.URL;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -29,6 +31,7 @@ import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -65,6 +68,7 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 	public static final String KEY_TRANG_CHU = "trangchu";
 	public static final String KEY_BAO_CAO = "baocao";
 	public static final String KEY_CA_NHAN = "canhan";
+	public static final String KEY_TRO_LY_AI = "trolyai";
 
 	// Quản lý
 	public static final String KEY_PHU_TUNG = "phutung";
@@ -93,12 +97,7 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 		final String key;
 		final String text;
 		final String iconPath;
-
-		/**
-		 * @param key      khóa card sẽ hiển thị khi bấm nút
-		 * @param text     chữ trên nút
-		 * @param iconPath đường dẫn icon, ví dụ "/images/icon_trangChu.png" (để "" nếu chưa có)
-		 */
+		
 		public MucMenu(String key, String text, String iconPath) {
 			this.key = key;
 			this.text = text;
@@ -134,6 +133,12 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 		setExtendedState(JFrame.MAXIMIZED_BOTH);
 		setLocationRelativeTo(null);
 		setDefaultCloseOperation(EXIT_ON_CLOSE);
+		
+		URL iconURL = getClass().getResource("/images/logo_app.png");
+        if (iconURL != null) {
+            ImageIcon icon = new ImageIcon(iconURL);
+            this.setIconImage(icon.getImage());
+        }
 
 		JPanel p = new JPanel(new BorderLayout());
 		add(p);
@@ -391,8 +396,19 @@ public abstract class TrangChuBaseGUI extends JFrame implements ActionListener {
 					"Xác nhận đăng xuất", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 
 			if (choice == JOptionPane.YES_OPTION) {
+				clearChatbotSessions(getContentPane());
 				new DangNhapGUI().setVisible(true);
 				this.dispose();
+			}
+		}
+	}
+
+	private void clearChatbotSessions(Container container) {
+		for (Component component : container.getComponents()) {
+			if (component instanceof ChatbotGUI) {
+				((ChatbotGUI) component).resetSession();
+			} else if (component instanceof Container) {
+				clearChatbotSessions((Container) component);
 			}
 		}
 	}

@@ -70,7 +70,8 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 			new MucMenu(KEY_DICH_VU, "Quản Lý Dịch Vụ", ICON_DICH_VU),
 			new MucMenu(KEY_NHAN_VIEN, "Nhân Viên", ICON_NHAN_VIEN),
 			new MucMenu(KEY_KHUYEN_MAI, "Khuyến Mãi", ICON_KHUYEN_MAI),
-			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
+			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO),
+			new MucMenu(KEY_TRO_LY_AI, "Trợ lý AI", IMG_TRO_LY) }; 
 
 	public static final String KEY_NHAP_KHO = "nhapkho";
 	public static final String KEY_TRA_CUU_PHIEU_NHAP_KHO = "tracuuphieunhapkho";
@@ -85,6 +86,8 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 	private final KhuyenMaiGUI khuyenMaiGUI;
 	private final DuyetYeuCauXuatKhoGUI yeuCauXuatKhoGUI;
 	private final BaoCaoQuanLyGUI baoCaoThongKeGUI;
+	private final ChatbotGUI troLyAI;
+	
 	private final BaoCaoQuanLyBUS baoCaoBUS = new BaoCaoQuanLyBUS();
 
 	private JLabel lblDongHo;
@@ -131,6 +134,9 @@ public class TrangChuQuanLyGUI extends TrangChuBaseGUI {
 
 		baoCaoThongKeGUI = new BaoCaoQuanLyGUI();
 		themCard(KEY_BAO_CAO, baoCaoThongKeGUI);
+		
+		troLyAI = new ChatbotGUI("QUANLY");
+		themCard(KEY_TRO_LY_AI, troLyAI);
 
 		hoanTat();
 		khoiDongDongHo();

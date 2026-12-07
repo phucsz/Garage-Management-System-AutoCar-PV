@@ -65,6 +65,7 @@ public final class UITheme {
 	public static final String IMG_BAO_CAO = IMG_DIR + "icon_baoCao.png";
 	public static final String IMG_CA_NHAN = IMG_DIR + "icon_caNhan.png";
 	public static final String IMG_DANG_XUAT = IMG_DIR + "icon_dangXuat.png";
+	public static final String IMG_TRO_LY = IMG_DIR + "icon_troLyAI.png";
 
 	public static final String IMG_TIM_KIEM = IMG_DIR + "icon_timKiem.png"; 
 	public static final String IMG_THEM = IMG_DIR + "icon_them.png";

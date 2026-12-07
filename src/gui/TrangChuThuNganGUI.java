@@ -36,6 +36,7 @@ import javax.swing.border.LineBorder;
 import business.BaoCaoThuNganBUS;
 import entity.NhanVien;
 import entity.ThongKeThuNgan;
+import gui.TrangChuBaseGUI.MucMenu;
 
 public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 	private static final long serialVersionUID = 1L;
@@ -62,13 +63,16 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 	private static final MucMenu[] MENU = {
 			new MucMenu(KEY_TRANG_CHU, "Trang Chủ", ICON_TRANG_CHU),
 			new MucMenu(KEY_THANH_TOAN, "Thanh Toán Hóa Đơn", ICON_THANH_TOAN),
-			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO) };
+			new MucMenu(KEY_BAO_CAO, "Báo Cáo Thống Kê", ICON_BAO_CAO),
+			new MucMenu(KEY_TRO_LY_AI, "Trợ lý AI", IMG_TRO_LY) };
 
 	private final String tenThuNgan;
 	private final String maThuNgan;
 	private final DanhSachHoaDonGUI danhSachGUI;
 	private final ThanhToanHoaDonGUI thanhToanGUI;
 	private final BaoCaoThuNganGUI baoCaoGUI;
+	private final ChatbotGUI troLyAI;
+	
 	private final BaoCaoThuNganBUS baoCaoBUS = new BaoCaoThuNganBUS();
 
 	private JLabel lblDongHo;
@@ -101,6 +105,9 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 		themCard(KEY_THANH_TOAN, danhSachGUI);
 		themCard(KEY_CHI_TIET_THANH_TOAN, thanhToanGUI);
 		themCard(KEY_BAO_CAO, baoCaoGUI);
+		
+		troLyAI = new ChatbotGUI("THUNGAN");
+		themCard(KEY_TRO_LY_AI, troLyAI);
 
 		hoanTat();
 		khoiDongDongHo();

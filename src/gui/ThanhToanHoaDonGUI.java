@@ -600,7 +600,7 @@ public class ThanhToanHoaDonGUI extends JPanel {
 		cardDichVu = new CardPanel("Chi tiết dịch vụ", "");
 		cardDichVu.getBody().setBorder(new EmptyBorder(0, 0, 0, 0));
 
-		modelDichVu = new DefaultTableModel(new String[] { "Mã dịch vụ", "Dịch vụ / Tiền công", "Số lượng",
+		modelDichVu = new DefaultTableModel(new String[] { "Mã dịch vụ", "Dịch vụ", "Số lượng",
 				"Đơn giá (đ)", "Thành tiền (đ)", "Thuế GTGT (%)" }, 0) {
 			private static final long serialVersionUID = 1L;
 
