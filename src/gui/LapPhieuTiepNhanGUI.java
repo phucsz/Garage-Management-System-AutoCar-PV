@@ -755,6 +755,10 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 			baoLoi("Vui lòng nhập biển số xe cần tìm!", txtBienSo);
 			return;
 		}
+		if (!bs.matches("\\d{2}[A-Z]-\\d{5}")) {
+		    baoLoi("Biển số xe phải đúng định dạng (ví dụ: 51G-12345).", txtBienSo);
+		    return;
+		}
 		Xe xe = ptn_bus.timXeTheoBienSo(bs);
 		if (xe == null) {
 			JOptionPane.showMessageDialog(this,
@@ -788,6 +792,10 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		if (bienSo.isEmpty()) {
 			baoLoi("Vui lòng nhập biển số xe.", txtBienSo);
 			return;
+		}
+		if (!bienSo.matches("\\d{2}[A-Z]-\\d{5}")) {
+		    baoLoi("Biển số xe phải đúng định dạng (ví dụ: 51G-12345).", txtBienSo);
+		    return;
 		}
 		if (hangXe.isEmpty()) {
 			baoLoi("Vui lòng nhập hãng / dòng xe.", txtHangXe);
