@@ -238,7 +238,7 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		JLabel lblTitle = new JLabel("Tra cứu phiếu nhập kho");
 		lblTitle.setFont(FONT_TITLE);
 		lblTitle.setForeground(TITLE);
-		JLabel lblSub = new JLabel("Tìm kiếm, xem chi tiết và in các phiếu nhập kho đã lập.");
+		JLabel lblSub = new JLabel("Tìm kiếm, xem chi tiết phiếu nhập kho đã lập.");
 		lblSub.setFont(FONT_LABEL);
 		lblSub.setForeground(TEXT_MUTED);
 		tieuDe.add(lblTitle);
@@ -388,8 +388,7 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		tuyChinhBang(tblPhieu, new int[] { 170, 110, 210, 240, 150, 110 },
 				new TableCellRenderer[] { new CellRenderer(true), new CellRenderer(false),
 						new HaiDongRenderer(true), new HaiDongRenderer(false), new CellRenderer(false),
-						new ThaoTacRenderer(new SlotIcon(IMG_XEM, 16, 16, DASH), ThaoTacRenderer.NEN_XANH_NHAT,
-								new SlotIcon(IMG_IN, 16, 16, DASH), ThaoTacRenderer.NEN_VIEN) });
+						new ThaoTacRenderer(new SlotIcon(IMG_XEM, 16, 16, DASH), ThaoTacRenderer.NEN_XANH_NHAT)});
 
 		tblPhieu.addMouseListener(new MouseAdapter() {
 			@Override
@@ -403,7 +402,7 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 				if (v == 1) {
 					xem(p);
 				} else if (v == 2) {
-					in(p);
+					
 				}
 			}
 		});
@@ -631,12 +630,6 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		p.add(l1, BorderLayout.WEST);
 		p.add(l2, BorderLayout.CENTER);
 		return p;
-	}
-
-	private void in(PhieuNhapRow p) {
-		// TODO: xuất / in phiếu nhập kho (PDF hoặc PrinterJob)
-		JOptionPane.showMessageDialog(this, "Chức năng in phiếu " + p.ma + " đang được xây dựng.", "Thông báo",
-				JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	private void baoLoi(String msg, Component focus) {
@@ -1014,14 +1007,12 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 		static final int NEN_XANH_NHAT = 0; // nút Xem
 		static final int NEN_VIEN = 1; // nút In: nền trắng, viền xám
 
-		private final SlotIcon icon1, icon2;
-		private final int kieu1, kieu2;
+		private final SlotIcon icon1;
+		private final int kieu1;
 
-		ThaoTacRenderer(SlotIcon icon1, int kieu1, SlotIcon icon2, int kieu2) {
+		ThaoTacRenderer(SlotIcon icon1, int kieu1) {
 			this.icon1 = icon1;
 			this.kieu1 = kieu1;
-			this.icon2 = icon2;
-			this.kieu2 = kieu2;
 			setOpaque(true);
 		}
 
@@ -1038,11 +1029,11 @@ public class TraCuuPhieuNhapKhoGUI extends JPanel {
 			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			int y = (getHeight() - NUT) / 2;
 			int x1 = PAD_TRAI;
-			int x2 = x1 + NUT + KHOANG;
+			
 			veNut(g2, x1, y, kieu1);
-			veNut(g2, x2, y, kieu2);
+			
 			icon1.paintIcon(this, g2, x1 + (NUT - 16) / 2, y + (NUT - 16) / 2);
-			icon2.paintIcon(this, g2, x2 + (NUT - 16) / 2, y + (NUT - 16) / 2);
+			
 
 			g2.setColor(new Color(236, 240, 245));
 			g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
