@@ -5,11 +5,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import dao.KhachHangDAO;
+import dao.HangMucKiemTraDAO;
 import dao.PhieuTiepNhanDAO;
 import dao.XeDAO;
 import dao.NhanVienDAO;
 import connectDB.ConnectDB;
 import entity.ChiTietHangMuc;
+import entity.HangMucKiemTra;
 import entity.PhieuTiepNhan;
 import entity.KhachHang;
 import entity.NhanVien;
@@ -21,6 +23,7 @@ public class LapPhieuTiepNhanBUS {
 	private KhachHangDAO kh_dao = new KhachHangDAO();
 	private XeDAO xe_dao = new XeDAO();
 	private NhanVienDAO nv_dao = new NhanVienDAO();
+	private final HangMucKiemTraDAO hangMuc_dao = new HangMucKiemTraDAO();
 	
 	public LapPhieuTiepNhanBUS() {
 		
@@ -42,6 +45,20 @@ public class LapPhieuTiepNhanBUS {
 	public Xe timXeTheoBienSo(String bienSo) throws SQLException {
 		Xe xe = xe_dao.timTheoBienSo(bienSo);
 		return xe;
+	}
+
+	public HangMucKiemTra themHangMucKiemTra(String tenHangMuc, String loaiHangMuc) throws SQLException {
+		String ten = tenHangMuc == null ? "" : tenHangMuc.trim();
+		if (ten.isEmpty()) {
+			throw new IllegalArgumentException("Vui lòng nhập tên hạng mục.");
+		}
+		if (ten.length() > 150) {
+			throw new IllegalArgumentException("Tên hạng mục không được vượt quá 150 ký tự.");
+		}
+		if (!"Nội thất".equals(loaiHangMuc) && !"Ngoại thất".equals(loaiHangMuc)) {
+			throw new IllegalArgumentException("Vui lòng chọn loại hạng mục hợp lệ.");
+		}
+		return hangMuc_dao.themHangMucKiemTra(ten, loaiHangMuc);
 	}
 
 	public boolean lapPhieu(PhieuTiepNhan ptn, String soDienThoai, String hoTenKhachHang, String hangXe,

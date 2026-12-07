@@ -5,6 +5,7 @@ import static gui.UITheme.*;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
@@ -25,6 +26,7 @@ import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -297,10 +299,17 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		btnThem.setFont(FONT_SECTION);
 		btnThem.setForeground(PRIMARY);
 		btnThem.setFocusPainted(false);
-		btnThem.setToolTipText("Thêm hạng mục " + loai.toLowerCase());
+		btnThem.setToolTipText("Chọn hạng mục có sẵn");
 		btnThem.addActionListener(e -> moBoChonHangMuc(nhom, loai, noiThat));
+		ActionButton btnThemMoi = new ActionButton("Thêm hạng mục kiểm tra",
+				ActionButton.KIEU_VIEN_XANH, "/images/icon_plus_xanh.png");
+		btnThemMoi.addActionListener(e -> moPopupThemHangMuc(loai));
+		JPanel cacNut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		cacNut.setOpaque(false);
+		cacNut.add(btnThemMoi);
+		cacNut.add(btnThem);
 		dau.add(lbl, BorderLayout.WEST);
-		dau.add(btnThem, BorderLayout.EAST);
+		dau.add(cacNut, BorderLayout.EAST);
 		nhom.add(dau, BorderLayout.NORTH);
 
 		DefaultTableModel model = taoModelHangMuc();
@@ -429,6 +438,99 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 		SwingUtilities.invokeLater(editor::requestFocusInWindow);
 	}
 
+	private void moPopupThemHangMuc(String loaiMacDinh) {
+		JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+				"Thêm hạng mục kiểm tra", Dialog.ModalityType.APPLICATION_MODAL);
+		dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+
+		JPanel content = new JPanel(new BorderLayout());
+		content.setBackground(Color.WHITE);
+		JPanel header = new JPanel(new BorderLayout());
+		header.setBackground(new Color(226, 241, 250));
+		header.setBorder(new EmptyBorder(15, 20, 15, 20));
+		JLabel title = new JLabel("Thêm hạng mục kiểm tra");
+		title.setFont(FONT_BOLD);
+		title.setForeground(PRIMARY_DARK);
+		header.add(title, BorderLayout.CENTER);
+
+		JPanel form = new JPanel(new GridBagLayout());
+		form.setOpaque(false);
+		form.setBorder(new EmptyBorder(18, 22, 12, 22));
+		JComboBox<String> cboLoai = new JComboBox<>(new String[] { "Nội thất", "Ngoại thất" });
+		cboLoai.setFont(FONT_BODY);
+		cboLoai.setBackground(Color.WHITE);
+		cboLoai.setPreferredSize(new Dimension(280, 40));
+		cboLoai.setSelectedItem(loaiMacDinh);
+		JTextField txtTen = new JTextField();
+		txtTen.setFont(FONT_BODY);
+		txtTen.setBorder(new CompoundBorder(new LineBorder(new Color(190, 205, 220)),
+				new EmptyBorder(8, 10, 8, 10)));
+		txtTen.setPreferredSize(new Dimension(280, 40));
+
+		GridBagConstraints gbc = new GridBagConstraints();
+		gbc.gridx = 0;
+		gbc.weightx = 1;
+		gbc.fill = GridBagConstraints.HORIZONTAL;
+		gbc.anchor = GridBagConstraints.WEST;
+		gbc.insets = new Insets(0, 0, 6, 0);
+		JLabel lblLoai = new JLabel("Loại hạng mục *");
+		lblLoai.setFont(FONT_LABEL);
+		form.add(lblLoai, gbc);
+		gbc.gridy = 1;
+		gbc.insets = new Insets(0, 0, 16, 0);
+		form.add(cboLoai, gbc);
+		gbc.gridy = 2;
+		gbc.insets = new Insets(0, 0, 6, 0);
+		JLabel lblTen = new JLabel("Tên hạng mục");
+		lblTen.setFont(FONT_LABEL);
+		form.add(lblTen, gbc);
+		gbc.gridy = 3;
+		gbc.insets = new Insets(0, 0, 0, 0);
+		form.add(txtTen, gbc);
+
+		ActionButton btnThem = new ActionButton("Thêm hạng mục", ActionButton.KIEU_CHINH,
+				"/images/icon_plus_xanh.png");
+		ActionButton btnDong = new ActionButton("Đóng", ActionButton.KIEU_VIEN_XAM,
+				"/images/icon_dong.png");
+		btnThem.setPreferredSize(new Dimension(180, 40));
+		btnDong.setPreferredSize(new Dimension(105, 40));
+		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 12));
+		buttons.setOpaque(false);
+		buttons.add(btnThem);
+		buttons.add(btnDong);
+		btnDong.addActionListener(e -> dialog.dispose());
+		btnThem.addActionListener(e -> {
+			btnThem.setEnabled(false);
+			try {
+				String loai = (String) cboLoai.getSelectedItem();
+				HangMucKiemTra item = ptn_bus.themHangMucKiemTra(txtTen.getText(), loai);
+				boolean noiThat = "Nội thất".equals(item.getLoaiHangMuc());
+				if (themHangMucVaoPhieu(item, noiThat)) {
+					dialog.dispose();
+				}
+			} catch (IllegalArgumentException e1) {
+				JOptionPane.showMessageDialog(dialog, e1.getMessage(), "Thông tin chưa hợp lệ",
+						JOptionPane.WARNING_MESSAGE);
+				txtTen.requestFocusInWindow();
+			} catch (SQLException e1) {
+				JOptionPane.showMessageDialog(dialog, e1.getMessage(), "Không thể thêm hạng mục",
+						JOptionPane.ERROR_MESSAGE);
+				e1.printStackTrace();
+			} finally {
+				btnThem.setEnabled(true);
+			}
+		});
+		content.add(header, BorderLayout.NORTH);
+		content.add(form, BorderLayout.CENTER);
+		content.add(buttons, BorderLayout.SOUTH);
+		dialog.setContentPane(content);
+		dialog.getRootPane().setDefaultButton(btnThem);
+		dialog.pack();
+		dialog.setSize(new Dimension(360, 330));
+		dialog.setLocationRelativeTo(this);
+		dialog.setVisible(true);
+	}
+
 	private void napGoiY(JComboBox<HangMucKiemTra> combo, String loai) {
 		if (dangNapGoiY) {
 			return;
@@ -461,15 +563,21 @@ public class LapPhieuTiepNhanGUI extends JPanel {
 	}
 
 	private void themHangMuc(HangMucKiemTra item, boolean noiThat, JPanel nhom, JPanel boChon) {
+		if (themHangMucVaoPhieu(item, noiThat)) {
+			dongBoChon(nhom, boChon);
+		}
+	}
+
+	private boolean themHangMucVaoPhieu(HangMucKiemTra item, boolean noiThat) {
 		if (!maHangMucDaChon.add(item.getMaHangMuc())) {
 			JOptionPane.showMessageDialog(this, "Hạng mục này đã được chọn trong phiếu tiếp nhận.", "Thông báo",
 					JOptionPane.WARNING_MESSAGE);
-			return;
+			return false;
 		}
 		List<HangMucKiemTra> danhSach = noiThat ? dsNoiThat : dsNgoaiThat;
 		danhSach.add(item);
 		capNhatBangHangMuc(noiThat ? modelNoiThat : modelNgoaiThat, danhSach);
-		dongBoChon(nhom, boChon);
+		return true;
 	}
 
 	private void xoaHangMuc(JTable bang, DefaultTableModel model, int row) {

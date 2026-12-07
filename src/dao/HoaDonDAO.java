@@ -21,12 +21,16 @@ public class HoaDonDAO {
         StringBuilder sql = new StringBuilder("SELECT h.maHoaDon, h.ngayLap, h.hinhThucThanhToan, h.trangThai, "
                 + "h.maPSC, h.maNVThuNgan, h.maKH, h.maChuongTrinh, h.ngayThanhToan, "
                 + "k.hoTenKH, k.noiSinh, k.ngaySinh, k.cccd, k.sdt, k.diaChi, k.email, "
-                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, ptn.maPTN, ptn.bienSoXe, "
+                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, psc.maNVPhuTrach, "
+                + "nvPhuTrach.hoTenNV AS tenNVPhuTrach, nvThuNgan.hoTenNV AS tenNVThuNgan, "
+                + "ptn.maPTN, ptn.bienSoXe, "
                 + "x.hangXe, x.loaiXe, x.congSuat, x.mauXe, x.soThangDaDi, "
                 + "km.tenChuongTrinh, km.ngayBatDau, km.ngayKetThuc, km.loaiKhuyenMai, km.giaTriKhuyenMai "
                 + "FROM HoaDon h "
                 + "LEFT JOIN KhachHang k ON k.maKH = h.maKH "
                 + "LEFT JOIN PhieuSuaChua psc ON psc.maPSC = h.maPSC "
+                + "LEFT JOIN NhanVien nvPhuTrach ON nvPhuTrach.maNV = psc.maNVPhuTrach "
+                + "LEFT JOIN NhanVien nvThuNgan ON nvThuNgan.maNV = h.maNVThuNgan "
                 + "LEFT JOIN PhieuTiepNhan ptn ON ptn.maPTN = psc.maPTN "
                 + "LEFT JOIN Xe x ON x.bienSoXe = ptn.bienSoXe "
                 + "LEFT JOIN ChuongTrinhKhuyenMai km ON km.maChuongTrinh = h.maChuongTrinh "
@@ -67,12 +71,16 @@ public class HoaDonDAO {
         List<HoaDon> ketQua = truyVan("SELECT h.maHoaDon, h.ngayLap, h.hinhThucThanhToan, h.trangThai, "
                 + "h.maPSC, h.maNVThuNgan, h.maKH, h.maChuongTrinh, h.ngayThanhToan, "
                 + "k.hoTenKH, k.noiSinh, k.ngaySinh, k.cccd, k.sdt, k.diaChi, k.email, "
-                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, ptn.maPTN, ptn.bienSoXe, "
+                + "psc.ngayLapPhieu, psc.trangThai AS trangThaiPSC, psc.maNVPhuTrach, "
+                + "nvPhuTrach.hoTenNV AS tenNVPhuTrach, nvThuNgan.hoTenNV AS tenNVThuNgan, "
+                + "ptn.maPTN, ptn.bienSoXe, "
                 + "x.hangXe, x.loaiXe, x.congSuat, x.mauXe, x.soThangDaDi, "
                 + "km.tenChuongTrinh, km.ngayBatDau, km.ngayKetThuc, km.loaiKhuyenMai, km.giaTriKhuyenMai "
                 + "FROM HoaDon h "
                 + "LEFT JOIN KhachHang k ON k.maKH = h.maKH "
                 + "LEFT JOIN PhieuSuaChua psc ON psc.maPSC = h.maPSC "
+                + "LEFT JOIN NhanVien nvPhuTrach ON nvPhuTrach.maNV = psc.maNVPhuTrach "
+                + "LEFT JOIN NhanVien nvThuNgan ON nvThuNgan.maNV = h.maNVThuNgan "
                 + "LEFT JOIN PhieuTiepNhan ptn ON ptn.maPTN = psc.maPTN "
                 + "LEFT JOIN Xe x ON x.bienSoXe = ptn.bienSoXe "
                 + "LEFT JOIN ChuongTrinhKhuyenMai km ON km.maChuongTrinh = h.maChuongTrinh "
@@ -126,6 +134,12 @@ public class HoaDonDAO {
             phieuSuaChua = new PhieuSuaChua(maPSC);
             phieuSuaChua.setPhieuTiepNhan(phieuTiepNhan);
             phieuSuaChua.setTrangThai(rs.getString("trangThaiPSC"));
+            String maNVPhuTrach = rs.getString("maNVPhuTrach");
+            if (maNVPhuTrach != null) {
+                NhanVien nhanVienPhuTrach = new NhanVien(maNVPhuTrach);
+                nhanVienPhuTrach.setHoTenNV(rs.getString("tenNVPhuTrach"));
+                phieuSuaChua.setNhanVienPhuTrach(nhanVienPhuTrach);
+            }
             Timestamp ngayLapPhieu = rs.getTimestamp("ngayLapPhieu");
             phieuSuaChua.setNgayLapPhieu(ngayLapPhieu == null ? null : ngayLapPhieu.toLocalDateTime());
         }
@@ -142,11 +156,15 @@ public class HoaDonDAO {
         }
 
         String maNVThuNgan = rs.getString("maNVThuNgan");
+        NhanVien nhanVienThuNgan = maNVThuNgan == null ? null : new NhanVien(maNVThuNgan);
+        if (nhanVienThuNgan != null) {
+            nhanVienThuNgan.setHoTenNV(rs.getString("tenNVThuNgan"));
+        }
         Timestamp ngayLap = rs.getTimestamp("ngayLap");
         Timestamp ngayThanhToan = rs.getTimestamp("ngayThanhToan");
         return new HoaDon(rs.getString("maHoaDon"), ngayLap == null ? null : ngayLap.toLocalDateTime(),
                 rs.getString("hinhThucThanhToan"), rs.getString("trangThai"), phieuSuaChua,
-                maNVThuNgan == null ? null : new NhanVien(maNVThuNgan), khachHang, khuyenMai,
+                nhanVienThuNgan, khachHang, khuyenMai,
                 ngayThanhToan == null ? null : ngayThanhToan.toLocalDateTime());
     }
 

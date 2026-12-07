@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.StringJoiner;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -78,7 +79,12 @@ import entity.ChuongTrinhKhuyenMai;
 import entity.DichVu;
 import entity.HoaDon;
 import entity.PhieuSuaChua;
+import entity.PhieuTiepNhan;
 import entity.PhuTung;
+import entity.Xe;
+import report.ChiTietHoaDonIn;
+import report.HoaDonIn;
+import report.HoaDonPreviewGUI;
 
 /**
  * Màn hình CHI TIẾT & THANH TOÁN HÓA ĐƠN của Thu ngân (JPanel) - nhúng vào CardLayout của TrangChuThuNganGUI.
@@ -105,7 +111,7 @@ import entity.PhuTung;
  * Giảm giá: "Phần trăm" = giá trị% x tiền trước thuế; "Trừ tiền" = giá trị (tối đa bằng tiền trước thuế);
  * Tổng phải thanh toán = trước thuế + thuế GTGT - giảm giá.
  *
- * Thông tin hóa đơn, chi tiết và khuyến mãi được nạp qua BUS/DAO. In hóa đơn sẽ phát triển sau.
+ * Thông tin hóa đơn, chi tiết và khuyến mãi được nạp qua BUS/DAO; hóa đơn in cũng được nạp lại từ BUS/DAO.
  */
 public class ThanhToanHoaDonGUI extends JPanel {
 	private static final long serialVersionUID = 1L;
@@ -528,11 +534,93 @@ public class ThanhToanHoaDonGUI extends JPanel {
 		return String.format(Locale.ROOT, "%04X", crc);
 	}
 
-	/** In hóa đơn - sẽ phát triển sau. */
-	private void inHoaDon(String maHoaDon) {
-		// TODO: chức năng in hóa đơn sẽ phát triển sau
-		JOptionPane.showMessageDialog(this, "Chức năng in hóa đơn " + maHoaDon + " sẽ được phát triển sau.",
-				"Thông báo", JOptionPane.INFORMATION_MESSAGE);
+	public void inHoaDon(String maHoaDon) {
+		if (maHoaDon == null || maHoaDon.trim().isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Vui lòng chọn hóa đơn cần in.",
+					"Không thể in hóa đơn", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		try {
+			HoaDon hoaDon = thanhToanHoaDonBUS.layHoaDon(maHoaDon.trim());
+			if (hoaDon == null) {
+				JOptionPane.showMessageDialog(this, "Không tìm thấy hóa đơn " + maHoaDon + ".",
+						"Không thể in hóa đơn", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+			if (!"Đã thanh toán".equals(hoaDon.getTrangThai())) {
+				JOptionPane.showMessageDialog(this, "Chỉ có thể in hóa đơn sau khi đã thanh toán.",
+						"Không thể in hóa đơn", JOptionPane.WARNING_MESSAGE);
+				return;
+			}
+
+			PhieuSuaChua phieu = hoaDon.getPhieuSuaChua();
+			if (phieu == null) {
+				throw new SQLException("Hóa đơn không có phiếu sửa chữa liên kết.");
+			}
+			List<ChiTietHoaDonIn> dichVu = new ArrayList<>();
+			List<ChiTietHoaDonIn> phuTung = new ArrayList<>();
+			double tongDichVu = 0;
+			double tongPhuTung = 0;
+			if (phieu.getChiTietDichVu() != null) {
+				for (ChiTietDichVu chiTiet : phieu.getChiTietDichVu()) {
+					if (chiTiet == null) {
+						continue;
+					}
+					DichVu dichVuEntity = chiTiet.getDichVu();
+					String ten = dichVuEntity == null ? "" : dichVuEntity.getTenDichVu();
+					dichVu.add(new ChiTietHoaDonIn(ten, chiTiet.getSoLuong(), "",
+							chiTiet.getDonGia(), chiTiet.getThueSuatVAT()));
+					tongDichVu += chiTiet.tinhThanhTien();
+				}
+			}
+			if (phieu.getChiTietPhuTung() != null) {
+				for (ChiTietPhuTung chiTiet : phieu.getChiTietPhuTung()) {
+					if (chiTiet == null || chiTiet.getSoLuongDaDung() <= 0) {
+						continue;
+					}
+					PhuTung phuTungEntity = chiTiet.getPhuTung();
+					String ten = phuTungEntity == null ? "" : phuTungEntity.getTenPhuTung();
+					String donVi = phuTungEntity == null ? "" : phuTungEntity.getDonViTinh();
+					phuTung.add(new ChiTietHoaDonIn(ten, chiTiet.getSoLuongDaDung(), donVi,
+							chiTiet.getDonGia(), chiTiet.getThueSuatVAT()));
+					tongPhuTung += chiTiet.tinhThanhTien();
+				}
+			}
+
+			PhieuTiepNhan tiepNhan = phieu.getPhieuTiepNhan();
+			Xe xe = tiepNhan == null ? null : tiepNhan.getXe();
+			String bienSo = xe == null ? "" : xe.getBienSoXe();
+			StringJoiner thongTinXe = new StringJoiner(" • ");
+			if (xe != null) {
+				themThongTin(thongTinXe, xe.getHangXe());
+				themThongTin(thongTinXe, xe.getLoaiXe());
+				themThongTin(thongTinXe, xe.getMauXe());
+			}
+			String tenThuNgan = hoaDon.getNhanVienThuNgan() == null
+					? "" : hoaDon.getNhanVienThuNgan().getHoTenNV();
+			String tenKyThuatVien = phieu.getNhanVienPhuTrach() == null
+					? "" : phieu.getNhanVienPhuTrach().getHoTenNV();
+			HoaDonIn duLieuIn = new HoaDonIn(hoaDon.getMaHoaDon(), hoaDon.getNgayLap(),
+					hoaDon.getNgayThanhToan(), hoaDon.getTrangThai(), phieu.getMaPSC(),
+					hoaDon.getKhachHang() == null ? "" : hoaDon.getKhachHang().getHoTenKH(),
+					hoaDon.getKhachHang() == null ? "" : hoaDon.getKhachHang().getSdt(),
+					bienSo, thongTinXe.toString(), tenKyThuatVien, tenThuNgan, dichVu, phuTung,
+					tongDichVu, tongPhuTung, hoaDon.getTongTienTruocThue(), hoaDon.tinhTongThueGTGT(),
+					hoaDon.getSoTienGiamGia(), hoaDon.getTongTienThanhToan());
+			new HoaDonPreviewGUI(SwingUtilities.getWindowAncestor(this), duLieuIn).setVisible(true);
+		} catch (SQLException e) {
+			JOptionPane.showMessageDialog(this, "Không thể tải dữ liệu hóa đơn: " + e.getMessage(),
+					"Lỗi cơ sở dữ liệu", JOptionPane.ERROR_MESSAGE);
+		} catch (IllegalStateException e) {
+			JOptionPane.showMessageDialog(this, "Không thể tạo bản xem trước hóa đơn: " + e.getMessage(),
+					"Lỗi hóa đơn", JOptionPane.ERROR_MESSAGE);
+		}
+	}
+
+	private static void themThongTin(StringJoiner thongTin, String giaTri) {
+		if (giaTri != null && !giaTri.trim().isEmpty()) {
+			thongTin.add(giaTri.trim());
+		}
 	}
 
 	// =====================================================================

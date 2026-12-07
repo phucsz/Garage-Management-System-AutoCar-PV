@@ -101,6 +101,9 @@ public class TrangChuThuNganGUI extends TrangChuBaseGUI {
 				maHD -> {
 					thanhToanGUI.napHoaDon(maHD, true);
 					hienThi(KEY_CHI_TIET_THANH_TOAN, KEY_THANH_TOAN);
+				},
+				maHD -> {
+					thanhToanGUI.inHoaDon(maHD);
 				});
 		themCard(KEY_THANH_TOAN, danhSachGUI);
 		themCard(KEY_CHI_TIET_THANH_TOAN, thanhToanGUI);

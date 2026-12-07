@@ -75,8 +75,7 @@ import entity.Xe;
  *  - Mỗi lần màn hình được mở (refresh()), bảng chỉ hiển thị các hóa đơn "Chờ thanh toán". Hóa đơn "Đã thanh toán"
  *    chỉ hiện khi thu ngân bấm "Tra cứu" (bộ lọc "Tất cả trạng thái" gồm cả hai loại).
  *  - Hóa đơn "Chờ thanh toán": cột Thao tác là "→ Thanh toán"  -> gọi {@code moThanhToan} (mở ThanhToanHoaDonGUI).
- *  - Hóa đơn "Đã thanh toán": cột Thao tác có hai nút "Xem hóa đơn" (gọi {@code moXemHoaDon}, màn hình thanh toán
- *    ở chế độ chỉ xem, nút "Thanh toán hóa đơn" bị khóa) và "In hóa đơn" (sẽ phát triển sau).
+ *  - Hóa đơn "Đã thanh toán": cột Thao tác có hai nút "Xem hóa đơn" và "In hóa đơn".
  *
  * LƯU Ý CSDL (QuanLyGaraOto_v3): giá trị mặc định của HoaDon.trangThai là "Chưa thanh toán" còn trên giao diện hiển thị
  * "Chờ thanh toán" (hằng DB_CHUA_THANH_TOAN bên dưới).
@@ -134,6 +133,7 @@ public class DanhSachHoaDonGUI extends JPanel {
 	private final Runnable quayVeTrangChu;
 	private final Consumer<String> moThanhToan;
 	private final Consumer<String> moXemHoaDon;
+	private final Consumer<String> moInHoaDon;
 	private final DanhSachHoaDonBUS danhSachHoaDonBUS = new DanhSachHoaDonBUS();
 	private final List<HoaDonRow> dsHoaDon = new ArrayList<>();
 	private int trang = 1;
@@ -156,11 +156,19 @@ public class DanhSachHoaDonGUI extends JPanel {
 	 * @param quayVeTrangChu hành động của nút "Trang chủ thu ngân"
 	 * @param moThanhToan    nút "Thanh toán" - nhận mã hóa đơn, mở ThanhToanHoaDonGUI để thanh toán
 	 * @param moXemHoaDon    nút "Xem hóa đơn" - nhận mã hóa đơn, mở ThanhToanHoaDonGUI ở chế độ chỉ xem
+	 * @param moInHoaDon     nút "In hóa đơn" - nhận mã hóa đơn, mở bản xem trước để in hoặc lưu PDF
 	 */
-	public DanhSachHoaDonGUI(Runnable quayVeTrangChu, Consumer<String> moThanhToan, Consumer<String> moXemHoaDon) {
+	public DanhSachHoaDonGUI(Runnable quayVeTrangChu, Consumer<String> moThanhToan,
+			Consumer<String> moXemHoaDon) {
+		this(quayVeTrangChu, moThanhToan, moXemHoaDon, null);
+	}
+
+	public DanhSachHoaDonGUI(Runnable quayVeTrangChu, Consumer<String> moThanhToan,
+			Consumer<String> moXemHoaDon, Consumer<String> moInHoaDon) {
 		this.quayVeTrangChu = quayVeTrangChu;
 		this.moThanhToan = moThanhToan;
 		this.moXemHoaDon = moXemHoaDon;
+		this.moInHoaDon = moInHoaDon;
 		setLayout(new BorderLayout());
 		setBackground(BG);
 
@@ -436,9 +444,9 @@ public class DanhSachHoaDonGUI extends JPanel {
 	}
 
 	private void inHoaDon(HoaDonRow hd) {
-		// TODO: chức năng in hóa đơn sẽ phát triển sau
-		JOptionPane.showMessageDialog(this, "Chức năng in hóa đơn " + hd.maHoaDon + " sẽ được phát triển sau.",
-				"Thông báo", JOptionPane.INFORMATION_MESSAGE);
+		if (moInHoaDon != null) {
+			moInHoaDon.accept(hd.maHoaDon);
+		}
 	}
 
 	private JPanel taoChanThe() {
