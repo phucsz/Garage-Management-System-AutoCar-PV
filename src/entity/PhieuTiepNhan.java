@@ -87,13 +87,4 @@ public class PhieuTiepNhan {
 	public void setChiTietHangMuc(ArrayList<ChiTietHangMuc> chiTietHangMuc) {
 		this.chiTietHangMuc = chiTietHangMuc;
 	}
-	
-	@Override
-	public String toString() {
-		return String.format("%s %s %s %s %s %s %s", maPTN, ngayTiepNhan, yeuCauKhachHang, soKmDaDi,
-				nhanVienLapPhieu == null ? null : nhanVienLapPhieu.getMaNV(),
-				xe == null ? null : xe.getBienSoXe(), khachHang == null ? null : khachHang.getMaKH());
-	}
-
-	
 }

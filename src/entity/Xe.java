@@ -37,10 +37,4 @@ public class Xe {
 	public void setMauXe(String mauXe) { this.mauXe = mauXe; }
 	public int getSoThangDaDi() { return soThangDaDi; }
 	public void setSoThangDaDi(int soThangDaDi) { this.soThangDaDi = soThangDaDi; }
-
-
-	@Override
-	public String toString() {
-		return String.format("%s %s %s %s %s %s %s %s", bienSoXe, loaiXe, congSuat, hangXe, mauXe, soThangDaDi);
-	}
 }

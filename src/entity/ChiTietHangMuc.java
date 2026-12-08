@@ -25,10 +25,4 @@ public class ChiTietHangMuc {
 	public void setHangMuc(HangMucKiemTra hangMuc) { this.hangMuc = hangMuc; }
 	public String getTinhTrang() { return tinhTrang; }
 	public void setTinhTrang(String tinhTrang) { this.tinhTrang = tinhTrang; }
-
-	@Override
-	public String toString() {
-		return String.format("%s %s %s", phieuTiepNhan == null ? null : phieuTiepNhan.getMaPTN(),
-				hangMuc == null ? null : hangMuc.getMaHangMuc(), tinhTrang);
-	}
 }

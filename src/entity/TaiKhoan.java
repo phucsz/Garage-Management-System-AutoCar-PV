@@ -38,8 +38,4 @@ public class TaiKhoan {
 	public void setVaiTro(VaiTro vaiTro) {
 		this.vaiTro = vaiTro;
 	}
-	@Override
-	public String toString() {
-		return String.format("%s %s %s", tenDangNhap.getMaNV(),matKhau,vaiTro.getMaVaiTro());
-	}
 }

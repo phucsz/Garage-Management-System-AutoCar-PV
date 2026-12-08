@@ -61,9 +61,4 @@ public class ChuongTrinhKhuyenMai {
 		if (ngayHienTai.isBefore(ngayBatDau)) return "Chưa bắt đầu";
 		return "Đã kết thúc";
 	}
-	@Override
-	public String toString() {
-		return String.format("%s %s %s %s %s %s", maChuongTrinh, tenChuongTrinh, ngayBatDau, ngayKetThuc,
-				loaiKhuyenMai, giaTriKhuyenMai);
-	}
 }

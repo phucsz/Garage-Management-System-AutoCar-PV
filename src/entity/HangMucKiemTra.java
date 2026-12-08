@@ -24,9 +24,4 @@ public class HangMucKiemTra {
 	public void setTenHangMuc(String tenHangMuc) { this.tenHangMuc = tenHangMuc; }
 	public String getLoaiHangMuc() { return loaiHangMuc; }
 	public void setLoaiHangMuc(String loaiHangMuc) { this.loaiHangMuc = loaiHangMuc; }
-
-	@Override
-	public String toString() {
-		return String.format("%s %s %s", maHangMuc, tenHangMuc, loaiHangMuc);
-	}
 }
